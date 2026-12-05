@@ -86,6 +86,28 @@ body.start #top, body.start #main { display: none; }
 #btnDel { width: 100%; margin-top: 16px; color: var(--danger); }
 .t-help { margin-top: 16px; font-size: 12px; line-height: 1.7; color: var(--text-faint); word-break: keep-all; }
 
+/* 접기 — 도구는 그림만 남기고, 의견 목록은 가는 띠로 줄인다 */
+.fold { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-left: auto; border: 0; border-radius: 5px; background: transparent; color: var(--text-faint); cursor: pointer; flex: none; }
+.fold:hover { background: var(--bg-hover); color: var(--text); }
+.fold svg { width: 15px; height: 15px; }
+#toolsHead { display: flex; align-items: center; margin-bottom: 6px; }
+#toolsHead .t-cap { margin: 0; }
+body.tools-off #tools { width: 54px; padding: 10px 9px; }
+body.tools-off #toolsHead { justify-content: center; }
+body.tools-off #toolsHead .t-cap, body.tools-off #tools .tool .lb, body.tools-off #tools .tool .key, body.tools-off #tools .t-fold { display: none; }
+body.tools-off #toolsHead .fold { margin: 0; transform: scaleX(-1); }
+body.tools-off .t-grid { grid-template-columns: 1fr; }
+body.tools-off .tool { justify-content: center; padding: 0; }
+#curColor { display: none; width: 22px; height: 22px; margin: 10px auto 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
+body.tools-off #curColor { display: block; }
+#sideRail { display: none; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; }
+body.side-off #side { width: 44px; }
+body.side-off #sideHead, body.side-off #notes { display: none; }
+body.side-off #sideRail { display: flex; }
+#sideRail .fold { margin: 0; transform: scaleX(-1); }
+#railCnt { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--bg-hover); font-size: 11.5px; font-weight: 700; color: var(--text-muted); cursor: pointer; }
+body.side-off #find { right: 60px; }
+
 /* ---------- 문서 ---------- */
 #stage { flex: 1; min-width: 0; overflow: auto; padding: 24px; background: #E4E3E0; }
 #pages { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: min-content; }
@@ -216,8 +238,11 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 
   <div id="main">
     <div id="tools">
-      <div class="t-cap">도구</div>
+      <div id="toolsHead"><div class="t-cap">도구</div>
+        <button class="fold" id="foldTools" title="도구 접기 · 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button></div>
       <div class="t-grid" id="toolGrid"></div>
+      <button id="curColor" title="색 · 굵기 설정 펼치기"></button>
+      <div class="t-fold">
       <div class="t-cap">색</div>
       <div id="swatches"></div>
       <div class="t-cap">굵기와 크기</div>
@@ -231,10 +256,16 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         글상자는 두 번 눌러 수정합니다.<br>
         선택한 항목은 Delete로 삭제합니다.
       </div>
+      </div>
     </div>
     <div id="stage"><div id="pages"></div></div>
     <div id="side">
-      <div id="sideHead">의견 목록 <span id="noteCnt">0</span></div>
+      <div id="sideHead">의견 목록 <span id="noteCnt">0</span>
+        <button class="fold" id="foldSide" title="의견 목록 접기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg></button></div>
+      <div id="sideRail">
+        <button class="fold" id="openSide" title="의견 목록 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg></button>
+        <span id="railCnt" title="의견 목록 펼치기">0</span>
+      </div>
       <div id="notes"></div>
     </div>
   </div>
@@ -810,6 +841,7 @@ function paintSel() {
 function renderNotes() {
   const host = $("#notes"), order = noteOrder();
   $("#noteCnt").textContent = order.length;
+  $("#railCnt").textContent = order.length;
   const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.note : null;
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
@@ -883,6 +915,7 @@ function setTool(t) {
 }
 function paintProps() {
   $$("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.c === S.color));
+  $("#curColor").style.background = S.color;
   $("#vWidth").textContent = S.width;
   $("#vSize").textContent = S.size;
 }
@@ -891,7 +924,7 @@ function paintProps() {
   TOOLS.forEach(t => {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.v = t.v; b.title = t.label + " (" + t.key + ")";
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + t.icon + "</svg>" + t.label + '<span class="key">' + t.key + "</span>";
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + t.icon + "</svg>" + '<span class="lb">' + t.label + '</span><span class="key">' + t.key + "</span>";
     b.onclick = () => setTool(t.v);
     g.appendChild(b);
   });
@@ -921,6 +954,12 @@ function paintProps() {
     };
   });
 })();
+
+/* ---------- 접기 · 펼치기 ---------- */
+$("#foldTools").onclick = () => document.body.classList.toggle("tools-off");
+$("#curColor").onclick = () => document.body.classList.remove("tools-off");
+$("#foldSide").onclick = () => document.body.classList.add("side-off");
+$("#openSide").onclick = $("#railCnt").onclick = () => document.body.classList.remove("side-off");
 
 /* ---------- 글상자 고치기 ---------- */
 function startEdit(id) {
@@ -1019,6 +1058,7 @@ $("#pages").addEventListener("pointerdown", e => {
       S.items.push(it);
       S.sel = it.id;
     });
+    document.body.classList.remove("side-off");      // 의견을 넣으면 목록을 펼쳐 바로 입력하게 한다
     setTimeout(() => { const ta = $('textarea[data-note="' + it.id + '"]'); if (ta) { ta.scrollIntoView({ block: "nearest" }); ta.focus(); } }, 30);
     return;
   }
