@@ -138,7 +138,14 @@ body.tool-draw .textLayer, body.tool-text .textLayer { pointer-events: none; }
 ::highlight(fb-find) { background: rgba(255,208,0,.5); color: transparent; }
 ::highlight(fb-find-cur) { background: rgba(255,120,0,.65); color: transparent; }
 #selBar { position: fixed; z-index: 60; display: none; gap: 2px; padding: 4px; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); }
-#selBar.show { display: flex; }
+#selBar.show, #itBar.show { display: flex; }
+#itBar { position: fixed; z-index: 55; display: none; gap: 2px; padding: 4px; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); }
+#itBar button { height: 28px; padding: 0 9px; border: 0; border-radius: 5px; background: transparent; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+#itBar button:hover { background: var(--bg-hover); }
+#itBar button[data-k="del"] { color: var(--danger); }
+/* 수정 · 삽입 내용의 바탕 — 평소에는 비쳐 보이고, 마우스를 올리거나 선택하면 또렷해진다 */
+.mk-bg { fill: #fff; fill-opacity: .8; stroke: none; transition: fill-opacity 100ms ease; }
+g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stroke-width: .6; }
 #selBar button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 0; border-radius: 5px; background: transparent; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 #selBar button:hover { background: var(--bg-hover); }
 #selBar button i { width: 10px; height: 10px; border-radius: 2px; }
@@ -297,6 +304,10 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="del" title="선택한 글자에 삭제 표시">삭제</button>
   <button data-k="fix" title="삭제 표시와 함께 고칠 내용을 표시">수정</button>
   <button data-k="ins" title="선택한 자리 앞에 넣을 내용을 표시">삽입</button>
+</div>
+<div id="itBar">
+  <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
+  <button data-k="del" title="이 표시 삭제 (Delete)">삭제</button>
 </div>
 <div id="find">
   <input id="findIn" type="text" placeholder="문서 내 검색" autocomplete="off" spellcheck="false">
@@ -760,7 +771,7 @@ function render() {
         return;
       }
       if (it.type === "mark") {
-        const g = el("g", { "class": "it", "data-id": it.id });
+        const g = el("g", { "class": "it" + (S.sel === it.id ? " sel" : ""), "data-id": it.id, color: it.color });
         const ln = { stroke: it.color, "stroke-width": MARK_W, "stroke-linecap": "round", fill: "none" };
         it.rects.forEach(r => {
           if (it.kind === "hl") g.appendChild(el("rect", { x: r[0], y: r[1], width: r[2], height: r[3], fill: it.color, "fill-opacity": 0.38, style: "mix-blend-mode:multiply" }));
@@ -778,6 +789,13 @@ function render() {
           if (it.kind === "ins") t.setAttribute("text-anchor", "middle");
           t.textContent = it.text;
           g.appendChild(t);
+          pe.svg.appendChild(g);
+          /* 글자 뒤에 바탕을 깐다 — 문서의 글자와 겹쳐도 읽히도록 */
+          try {
+            const b = t.getBBox();
+            if (b.width) g.insertBefore(el("rect", { "class": "mk-bg", x: b.x - 2, y: b.y - 0.5, width: b.width + 4, height: b.height + 1, rx: 1.5 }), t);
+          } catch (e) {}
+          return;
         }
         pe.svg.appendChild(g);
         return;
@@ -819,6 +837,7 @@ function render() {
 function paintSel() {
   $$(".sel-ui").forEach(n => n.remove());
   const it = S.items.find(x => x.id === S.sel);
+  placeItBar();
   if (!it || it.id === editingId) return;
   const pe = pageEls[it.page];
   if (!pe) return;
@@ -1133,9 +1152,7 @@ $("#pages").addEventListener("dblclick", e => {
   if (t && !t.classList.contains("editing")) { select(t.dataset.id); startEdit(t.dataset.id); return; }
   const m = e.target.closest("g.it");
   const it = m && S.items.find(x => x.id === m.dataset.id);
-  if (it && it.type === "mark" && (it.kind === "fix" || it.kind === "ins")) {
-    askText(it.kind === "fix" ? "수정 내용" : "삽입 내용", "표시할 내용을 입력합니다.", it.text, v => mutate(() => { it.text = v; }));
-  }
+  if (hasMarkText(it)) editMark(it);
 });
 /* 손으로 그은 줄의 점을 솎아 파일을 가볍게 한다 */
 function thin(pts) {
@@ -1157,6 +1174,27 @@ $("#btnDel").onclick = removeSel;
    교정 표시 — 문서의 글자를 끌어 선택하면 그 자리에 표시를 넣는다.
    형광 · 밑줄 · 삭제(가운뎃줄) · 수정(가운뎃줄 + 고칠 내용) · 삽입(끼움표 + 넣을 내용)
    ============================================================ */
+const hasMarkText = it => !!it && it.type === "mark" && (it.kind === "fix" || it.kind === "ins");
+function editMark(it) {
+  askText(it.kind === "fix" ? "수정 내용" : "삽입 내용", "표시할 내용을 입력합니다.", it.text, v => mutate(() => { it.text = v; }));
+}
+/* 수정 · 삽입 표시를 선택하면 그 아래에 작은 메뉴를 띄운다 */
+function placeItBar() {
+  const bar = $("#itBar"), it = S.items.find(x => x.id === S.sel), pe = it && pageEls[it.page];
+  if (!hasMarkText(it) || !pe || (drag && drag.moved) || S.tool !== "select") { bar.classList.remove("show"); return; }
+  const b = bbox(it), pr = pe.el.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
+  const x = pr.left + b.x * S.zoom, y = pr.top + (b.y + b.h) * S.zoom + 8;
+  if (y < sr.top || y > sr.bottom - 20) { bar.classList.remove("show"); return; }
+  bar.classList.add("show");
+  bar.style.left = Math.max(sr.left + 6, Math.min(innerWidth - bar.offsetWidth - 8, x)) + "px";
+  bar.style.top = y + "px";
+}
+$("#itBar").addEventListener("mousedown", e => e.preventDefault());
+$("#itBar").addEventListener("click", e => {
+  const b = e.target.closest("button"), it = S.items.find(x => x.id === S.sel);
+  if (!b || !it) return;
+  if (b.dataset.k === "edit") editMark(it); else removeSel();
+});
 function askText(title, label, init, done) {
   dialog(title, label + '<input id="askIn" type="text" autocomplete="off" spellcheck="false">',
     [{ label: "취소" }, { label: "확인", primary: true, act: () => { const v = $("#askIn").value.trim(); if (v) done(v); } }]);
@@ -1241,7 +1279,7 @@ $("#selBar").addEventListener("click", e => {
 document.addEventListener("pointerup", () => setTimeout(showSelBar, 10));
 document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") showSelBar(); });
 document.addEventListener("selectionchange", () => { if (getSelection().isCollapsed) hideSelBar(); });
-$("#stage").addEventListener("scroll", hideSelBar);
+$("#stage").addEventListener("scroll", () => { hideSelBar(); placeItBar(); });
 
 /* ---------- 단축키 ---------- */
 document.addEventListener("keydown", e => {
@@ -1256,6 +1294,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeSel(); } return; }
   if (e.key === "Escape") { if (S.sel) { S.sel = null; render(); } else setTool("select"); return; }
   const it = S.items.find(x => x.id === S.sel);
+  if (e.key === "Enter" && hasMarkText(it)) { e.preventDefault(); editMark(it); return; }
   if (it && /^Arrow/.test(e.key)) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1, dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0, dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
@@ -1411,7 +1450,12 @@ async function exportPdf(withList) {
           });
           const r0 = it.rects[0];
           if (it.kind === "ins") stroke([["M", r0[0] - 3.5, r0[1] - 1], ["L", r0[0], r0[1] + 4], ["L", r0[0] + 3.5, r0[1] - 1]], ink);
-          if (it.text) text(it.text, r0[0] - (it.kind === "ins" ? font.widthOfTextAtSize(it.text, it.size) / 2 : 0), r0[1] - (it.kind === "ins" ? 4 : 2.5), it.size, font, col(it.color));
+          if (it.text) {
+            const tw = font.widthOfTextAtSize(it.text, it.size), tx = r0[0] - (it.kind === "ins" ? tw / 2 : 0), ty = r0[1] - (it.kind === "ins" ? 4 : 2.5);
+            const x1 = tx - 2, x2 = tx + tw + 2, y1 = ty - asc * it.size - 0.5, y2 = ty + desc * it.size + 0.5;
+            pg.drawSvgPath(path([["M", x1, y1], ["L", x2, y1], ["L", x2, y2], ["L", x1, y2], ["Z"]]), { x: 0, y: 0, color: rgb(1, 1, 1), opacity: 0.8, borderWidth: 0 });
+            text(it.text, tx, ty, it.size, font, col(it.color));
+          }
         }
         else if (it.type === "note") {
           const no = String(order.indexOf(it) + 1), sz = no.length > 2 ? 8.5 : 11;
