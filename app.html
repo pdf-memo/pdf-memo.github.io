@@ -111,12 +111,12 @@ body.side-off #find { right: 60px; }
 
 /* ---------- 문서 ---------- */
 #stage { flex: 1; min-width: 0; overflow: auto; padding: 24px; background: #E4E3E0; }
-#pages { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: min-content; }
+#pages { display: flex; flex-direction: column; align-items: center; gap: 30px; padding-bottom: 14px; min-width: min-content; }
 .page { position: relative; flex: none; background: #fff; box-shadow: 0 1px 3px rgba(15,15,15,.18), 0 6px 18px -8px rgba(15,15,15,.25); }
 .page canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .page .svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .page .html { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
-.page .pno { position: absolute; left: 0; right: 0; text-align: center; top: -17px; font-size: 11px; color: var(--text-faint); user-select: none; }
+.page .pno { position: absolute; left: 0; right: 0; text-align: center; bottom: -19px; font-size: 11px; color: var(--text-faint); user-select: none; }
 body.tool-draw .page { cursor: crosshair; }
 body.tool-text .page { cursor: text; }
 .it { pointer-events: auto; }
@@ -272,6 +272,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         글상자는 두 번 눌러 수정합니다.<br>
         선택한 항목은 Delete로 삭제합니다.
       </div>
+      <div class="t-help" id="buildNo" style="margin-top:10px">판 표시: 12.05. 18:59</div>
       </div>
     </div>
     <div id="stage"><div id="pages"></div></div>
@@ -551,7 +552,7 @@ function buildPages() {
     const el = document.createElement("div");
     el.className = "page";
     el.dataset.i = i;
-    el.innerHTML = '<span class="pno">' + (i + 1) + " / " + S.pages.length + '</span><canvas></canvas><div class="textLayer"></div>' +
+    el.innerHTML = '<span class="pno">&#9650; ' + (i + 1) + " / " + S.pages.length + '</span><canvas></canvas><div class="textLayer"></div>' +
       '<svg class="svg" xmlns="' + SVGNS + '"></svg><div class="html"></div>';
     host.appendChild(el);
     pageEls.push({ el: el, cv: $("canvas", el), tl: $(".textLayer", el), svg: $(".svg", el), html: $(".html", el), scale: 0, busy: false });
