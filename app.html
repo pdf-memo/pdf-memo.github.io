@@ -171,7 +171,7 @@ g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stro
 #sideHead { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-bottom: 1px solid var(--border-soft); font-weight: 700; }
 #noteCnt { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--bg-hover); font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
 #notes { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
-#sideNote { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--border-soft); background: var(--bg-subtle); font-size: 11.5px; line-height: 1.7; color: var(--text-faint); word-break: keep-all; }
+#sideNote { flex: none; padding: 10px 14px 11px; border-bottom: 1px solid var(--border-soft); background: var(--bg-subtle); font-size: 11.5px; line-height: 1.7; color: var(--text-faint); word-break: keep-all; }
 #sideNote b { color: var(--text-muted); font-weight: 600; }
 body.side-off #sideNote { display: none; }
 #notesEmpty { padding: 26px 14px; text-align: center; font-size: 12.5px; line-height: 1.75; color: var(--text-faint); word-break: keep-all; }
@@ -282,8 +282,8 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         <button class="fold" id="openSide" title="의견 목록 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg></button>
         <span id="railCnt" title="의견 목록 펼치기">0</span>
       </div>
-      <div id="notes"></div>
       <div id="sideNote">의견 내용은 <b>작업 파일(HTML)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「의견 목록 페이지 추가」를 선택하면 문서 끝에 의견 내용이 함께 표시됩니다.</div>
+      <div id="notes"></div>
     </div>
   </div>
 </div>
@@ -902,7 +902,7 @@ function renderNotes() {
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
   if (!order.length) {
-    host.innerHTML = '<div id="notesEmpty">의견 도구를 선택한 뒤 문서 위를 누르면<br>번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.</div>';
+    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.</div>';
     return;
   }
   order.forEach((it, i) => {
