@@ -1,11 +1,11 @@
 {
-  "id": "./index.html",
+  "id": "./app.html",
   "name": "PDF memo",
   "short_name": "PDF memo",
   "description": "PDF 문서 위에 글상자·도형·펜·의견 쪽지로 피드백을 표시하는 도구입니다.",
   "lang": "ko",
   "dir": "ltr",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -19,6 +19,6 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "file_handlers": [
-    { "action": "./index.html", "accept": { "application/pdf": [".pdf"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] } }
+    { "action": "./app.html", "accept": { "application/pdf": [".pdf"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] } }
   ]
 }

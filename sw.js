@@ -4,7 +4,7 @@
  *  · cdn.jsdelivr.net  : 판 번호가 박힌 라이브러리·글꼴이라 받아 둔 것을 먼저 쓴다
  */
 const CACHE = "pdf-memo-v1";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.ico"];
+const CORE = ["./", "./index.html", "./app.html", "./shot.png", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.ico"];
 const LIBS = [
   "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",
   "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
