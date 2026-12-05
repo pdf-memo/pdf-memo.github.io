@@ -1,7 +1,7 @@
 {
   "id": "./app.html",
-  "name": "PDF memo",
-  "short_name": "PDF memo",
+  "name": "PDF 메모",
+  "short_name": "PDF 메모",
   "description": "PDF 문서 위에 글상자·도형·펜·의견 쪽지로 피드백을 표시하는 도구입니다.",
   "lang": "ko",
   "dir": "ltr",
