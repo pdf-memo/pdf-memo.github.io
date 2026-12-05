@@ -273,7 +273,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         글상자는 두 번 눌러 수정합니다.<br>
         선택한 항목은 Delete로 삭제합니다.
       </div>
-      <div class="t-help" id="buildNo" style="margin-top:10px">판 표시: 12.05. 19:05</div>
+      <div class="t-help" id="buildNo" style="margin-top:10px">판 표시: 12.05. 19:18</div>
       </div>
     </div>
     <div id="stage"><div id="pages"></div></div>
@@ -921,7 +921,7 @@ function renderNotes() {
     ta.onfocus = () => { before = sig(); if (S.sel !== it.id) { S.sel = it.id; markNoteSel(); } };
     ta.oninput = () => { it.text = ta.value; fit(); };
     ta.onblur = () => { if (before !== null && before !== sig()) pushUndo(before); before = null; };
-    ta.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") ta.blur(); };
+    ta.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) ta.blur(); };
     $(".no", d).onclick = () => { select(it.id); jumpTo(it); };
     $("button", d).onclick = () => mutate(() => { S.items = S.items.filter(x => x.id !== it.id); if (S.sel === it.id) S.sel = null; });
     host.appendChild(d);
@@ -1027,13 +1027,20 @@ function startEdit(id) {
   editingId = id;
   d._before = sig();
   d.classList.add("editing");
-  d.contentEditable = "plaintext-only";
-  if (d.contentEditable !== "plaintext-only") d.contentEditable = "true";
+  /* "plaintext-only" 는 쓰지 않는다 — 한글 입력기의 한자 · 특수 문자 변환 창이 뜨지 않는 일이 있다.
+     꾸밈 없는 글만 들어오도록 붙여 넣기와 줄 바꿈을 직접 다룬다. */
+  d.contentEditable = "true";
   d.focus();
   const r = document.createRange();
   r.selectNodeContents(d); r.collapse(false);
   const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-  d.onkeydown = e => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); d.blur(); } };
+  d.onkeydown = e => {
+    e.stopPropagation();
+    if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키는 건드리지 않는다
+    if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) { e.preventDefault(); return; }      // 글상자는 꾸밈 없는 글만 받는다
+    if (e.key === "Escape") { e.preventDefault(); d.blur(); }
+    else if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); }
+  };
   d.onblur = () => endEdit();
   d.onpaste = e => {
     e.preventDefault();
@@ -1250,7 +1257,7 @@ function editMark(it, fresh, before) {
   inp.oninput = fit;
   inp.onkeydown = e => {
     e.stopPropagation();
-    if (e.isComposing) return;
+    if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키(한자 · 특수 문자 고르기)는 건드리지 않는다
     if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
     else if (e.key === "Escape") { e.preventDefault(); cancel = true; inp.blur(); }
   };
