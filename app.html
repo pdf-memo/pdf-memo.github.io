@@ -123,7 +123,7 @@ body.tool-text .page { cursor: text; }
 body.tool-draw .it, body.tool-text .it { pointer-events: none; }
 body.tool-select .it { cursor: move; }
 .fb-text { position: absolute; padding: 2px 4px; line-height: 1.4; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; outline: none; min-height: 1.4em; user-select: none; }
-.fb-text.editing { user-select: text; cursor: text; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1.5px var(--accent); border-radius: 2px; }
+.fb-text.editing { pointer-events: auto !important; user-select: text; cursor: text; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1.5px var(--accent); border-radius: 2px; }
 .fb-note { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 12px/1 Arial, Helvetica, sans-serif; box-shadow: 0 1px 3px rgba(15,15,15,.35); user-select: none; }
 .fb-note.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
 .sel-box { fill: none; stroke: var(--accent); stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; stroke-width: 1.2; pointer-events: none; }
@@ -1065,7 +1065,7 @@ const pagePos = (pe, e) => {
   return [(e.clientX - r.left) / S.zoom, (e.clientY - r.top) / S.zoom];
 };
 const newId = () => "a" + (S.seq++);
-let drag = null;
+let drag = null, lastHit = { id: null, t: 0, x: 0, y: 0 };
 $("#pages").addEventListener("pointerdown", e => {
   if (e.button !== 0) return;
   const pel = e.target.closest(".page");
@@ -1083,6 +1083,16 @@ $("#pages").addEventListener("pointerdown", e => {
       drag = { kind: "resize", h: h.dataset.h, it: it, o: JSON.parse(JSON.stringify(it)), start: pos, pe: pe, before: sig() };
     } else if (hit) {
       const it = S.items.find(x => x.id === hit.dataset.id);
+      /* 누를 때마다 항목을 다시 그리므로 브라우저의 dblclick 이 오지 않는다 — 두 번 누름을 직접 알아챈다 */
+      const now = Date.now(), twice = lastHit.id === it.id && now - lastHit.t < 450 && Math.hypot(e.clientX - lastHit.x, e.clientY - lastHit.y) < 6;
+      lastHit = { id: it.id, t: now, x: e.clientX, y: e.clientY };
+      if (twice && (it.type === "text" || hasMarkText(it))) {
+        e.preventDefault();
+        lastHit = { id: null, t: 0, x: 0, y: 0 };
+        if (S.sel !== it.id) select(it.id);
+        if (it.type === "text") startEdit(it.id); else editMark(it);
+        return;
+      }
       if (S.sel !== it.id) select(it.id);
       drag = { kind: "move", it: it, o: JSON.parse(JSON.stringify(it)), start: pos, pe: pe, before: sig() };
     } else {
@@ -1096,6 +1106,8 @@ $("#pages").addEventListener("pointerdown", e => {
 
   e.preventDefault();
   if (S.tool === "text") {
+    const old = S.items.slice().reverse().find(x => { if (x.type !== "text" || x.page !== pi) return false; const b = bbox(x); return pos[0] >= b.x && pos[0] <= b.x + b.w && pos[1] >= b.y && pos[1] <= b.y + b.h; });
+    if (old) { S.sel = old.id; render(); startEdit(old.id); return; }
     const before = sig();
     const it = { id: newId(), type: "text", page: pi, x: pos[0], y: pos[1] - S.size * 0.7, w: Math.min(220, S.pages[pi].w - pos[0] - 6), text: "", size: S.size, color: S.color };
     if (it.w < 60) { it.x = Math.max(0, S.pages[pi].w - 66); it.w = 60; }
@@ -1183,14 +1195,6 @@ function endDrag() {
 }
 $("#pages").addEventListener("pointerup", endDrag);
 $("#pages").addEventListener("pointercancel", endDrag);
-$("#pages").addEventListener("dblclick", e => {
-  if (S.tool !== "select") return;
-  const t = e.target.closest(".fb-text");
-  if (t && !t.classList.contains("editing")) { select(t.dataset.id); startEdit(t.dataset.id); return; }
-  const m = e.target.closest("g.it");
-  const it = m && S.items.find(x => x.id === m.dataset.id);
-  if (hasMarkText(it)) editMark(it);
-});
 /* 손으로 그은 줄의 점을 솎아 파일을 가볍게 한다 */
 function thin(pts) {
   const out = [pts[0]];
@@ -1218,7 +1222,7 @@ function editMark(it) {
 /* 수정 · 삽입 표시를 선택하면 그 아래에 작은 메뉴를 띄운다 */
 function placeItBar() {
   const bar = $("#itBar"), it = S.items.find(x => x.id === S.sel), pe = it && pageEls[it.page];
-  if (!hasMarkText(it) || !pe || (drag && drag.moved) || S.tool !== "select") { bar.classList.remove("show"); return; }
+  if (!(hasMarkText(it) || (it && it.type === "text")) || !pe || (drag && drag.moved) || S.tool !== "select" || editingId) { bar.classList.remove("show"); return; }
   const b = bbox(it), pr = pe.el.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
   const x = pr.left + b.x * S.zoom, y = pr.top + (b.y + b.h) * S.zoom + 8;
   if (y < sr.top || y > sr.bottom - 20) { bar.classList.remove("show"); return; }
@@ -1230,7 +1234,9 @@ $("#itBar").addEventListener("mousedown", e => e.preventDefault());
 $("#itBar").addEventListener("click", e => {
   const b = e.target.closest("button"), it = S.items.find(x => x.id === S.sel);
   if (!b || !it) return;
-  if (b.dataset.k === "edit") editMark(it); else removeSel();
+  if (b.dataset.k !== "edit") removeSel();
+  else if (it.type === "text") startEdit(it.id);
+  else editMark(it);
 });
 function askText(title, label, init, done) {
   dialog(title, label + '<input id="askIn" type="text" autocomplete="off" spellcheck="false">',
@@ -1346,6 +1352,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { if (S.sel) { S.sel = null; render(); } else setTool("select"); return; }
   const it = S.items.find(x => x.id === S.sel);
   if (e.key === "Enter" && hasMarkText(it)) { e.preventDefault(); editMark(it); return; }
+  if (e.key === "Enter" && it && it.type === "text") { e.preventDefault(); startEdit(it.id); return; }
   if (it && /^Arrow/.test(e.key)) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1, dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0, dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
