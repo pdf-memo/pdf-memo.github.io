@@ -157,6 +157,7 @@ g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stro
 #selBar button i { width: 10px; height: 10px; border-radius: 2px; }
 #askIn { display: block; width: 100%; height: 34px; margin-top: 10px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; color: var(--text); }
 #askIn:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+.mk-edit { position: absolute; pointer-events: auto; height: 1.5em; margin: 0; padding: 0 3px; border: 0; outline: none; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px var(--accent); line-height: 1.5; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; }
 .mk-text { user-select: none; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; }
 #find { position: fixed; top: 62px; right: 296px; z-index: 50; display: none; align-items: center; gap: 4px; padding: 6px; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); }
 #find.show { display: flex; }
@@ -272,7 +273,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         글상자는 두 번 눌러 수정합니다.<br>
         선택한 항목은 Delete로 삭제합니다.
       </div>
-      <div class="t-help" id="buildNo" style="margin-top:10px">판 표시: 12.05. 18:59</div>
+      <div class="t-help" id="buildNo" style="margin-top:10px">판 표시: 12.05. 19:05</div>
       </div>
     </div>
     <div id="stage"><div id="pages"></div></div>
@@ -780,7 +781,7 @@ function bbox(it) {
   return { x: it.x, y: it.y, w: it.w, h: it.h };
 }
 const MARK_W = 1.3, MARK_MID = 0.55;      // 교정 표시의 선 굵기, 삭제선이 지나는 높이
-let editingId = null;
+let editingId = null, markEditId = null;
 function render() {
   const order = noteOrder();
   pageEls.forEach((pe, pi) => {
@@ -821,7 +822,7 @@ function render() {
           g.appendChild(el("path", Object.assign({ d: "M" + (r0[0] - 3.5) + " " + (r0[1] - 1) + " L" + r0[0] + " " + (r0[1] + 4) + " L" + (r0[0] + 3.5) + " " + (r0[1] - 1), "stroke-linejoin": "round" }, ln)));
           g.appendChild(el("rect", { x: r0[0] - 6, y: r0[1] - 4, width: 12, height: 10, fill: "transparent" }));
         }
-        if (it.text) {
+        if (it.text && it.id !== markEditId) {
           const t = el("text", { "class": "mk-text", x: r0[0], y: r0[1] - (it.kind === "ins" ? 4 : 2.5), "font-size": it.size, fill: it.color });
           if (it.kind === "ins") t.setAttribute("text-anchor", "middle");
           t.textContent = it.text;
@@ -1073,7 +1074,7 @@ $("#pages").addEventListener("pointerdown", e => {
   if (!pel) { if (S.tool === "select") { if (editingId) endEdit(); if (S.sel) { S.sel = null; render(); } } return; }
   const pi = Number(pel.dataset.i), pe = pageEls[pi];
   const pos = pagePos(pe, e);
-  if (e.target.closest(".fb-text.editing")) return;
+  if (e.target.closest(".fb-text.editing, .mk-edit")) return;
   if (editingId) { endEdit(); if (S.tool === "text") return; }
 
   if (S.tool === "select") {
@@ -1217,13 +1218,49 @@ $("#btnDel").onclick = removeSel;
    형광 · 밑줄 · 삭제(가운뎃줄) · 수정(가운뎃줄 + 고칠 내용) · 삽입(끼움표 + 넣을 내용)
    ============================================================ */
 const hasMarkText = it => !!it && it.type === "mark" && (it.kind === "fix" || it.kind === "ins");
-function editMark(it) {
-  askText(it.kind === "fix" ? "수정 내용" : "삽입 내용", "표시할 내용을 입력합니다.", it.text, v => mutate(() => { it.text = v; }));
+/* 수정 · 삽입 내용은 글상자처럼 그 자리에서 바로 입력한다.
+   fresh: 막 만든 표시들의 id — 내용 없이 닫으면 없던 일로 한다.  before: 만들기 전의 모습(되돌리기용) */
+function editMark(it, fresh, before) {
+  const pe = pageEls[it.page];
+  if (!pe || markEditId) return;
+  if (editingId) endEdit();
+  const prev = before !== undefined ? before : sig();
+  const r0 = it.rects[0], ins = it.kind === "ins", base = r0[1] - (ins ? 4 : 2.5);
+  const inp = document.createElement("input");
+  inp.type = "text"; inp.className = "mk-edit"; inp.value = it.text || "";
+  inp.autocomplete = "off"; inp.spellcheck = false;
+  inp.placeholder = ins ? "삽입할 내용" : "수정할 내용";
+  inp.style.cssText = "left:" + (r0[0] - (ins ? 0 : 3)) + "px;top:" + (base - it.size * 1.18) + "px;font-size:" + it.size + "px;color:" + it.color + (ins ? ";transform:translateX(-50%);text-align:center" : "");
+  const fit = () => { inp.style.width = Math.max(it.size * 7, (inp.value.length + 1) * it.size * 1.05 + 10) + "px"; };
+  fit();
+  markEditId = it.id;
+  pe.html.appendChild(inp);
+  render();
+  let cancel = false, done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    const v = cancel ? "" : inp.value.trim();
+    inp.remove();
+    markEditId = null;
+    if (v) { if (v !== it.text) { it.text = v; pushUndo(prev); } }
+    else if (fresh) { S.items = S.items.filter(x => fresh.indexOf(x.id) < 0); if (fresh.indexOf(S.sel) >= 0) S.sel = null; }
+    render();
+  };
+  inp.oninput = fit;
+  inp.onkeydown = e => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
+    else if (e.key === "Escape") { e.preventDefault(); cancel = true; inp.blur(); }
+  };
+  inp.onblur = finish;
+  setTimeout(() => { inp.focus(); inp.select(); }, 0);
 }
 /* 수정 · 삽입 표시를 선택하면 그 아래에 작은 메뉴를 띄운다 */
 function placeItBar() {
   const bar = $("#itBar"), it = S.items.find(x => x.id === S.sel), pe = it && pageEls[it.page];
-  if (!(hasMarkText(it) || (it && it.type === "text")) || !pe || (drag && drag.moved) || S.tool !== "select" || editingId) { bar.classList.remove("show"); return; }
+  if (!(hasMarkText(it) || (it && it.type === "text")) || !pe || (drag && drag.moved) || S.tool !== "select" || editingId || markEditId) { bar.classList.remove("show"); return; }
   const b = bbox(it), pr = pe.el.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
   const x = pr.left + b.x * S.zoom, y = pr.top + (b.y + b.h) * S.zoom + 8;
   if (y < sr.top || y > sr.bottom - 20) { bar.classList.remove("show"); return; }
@@ -1308,20 +1345,21 @@ function showSelBar() {
   bar.style.top = (info.last.bottom + 8 + h > innerHeight ? info.last.top - h - 8 : info.last.bottom + 8) + "px";
 }
 function hideSelBar() { $("#selBar").classList.remove("show"); selHold = null; }
-function addMarks(kind, pages, text) {
+function addMarks(kind, pages) {
   const hlc = ["#FFE14D", "#7CE38B", "#DFAB01", "#D9730D"].indexOf(S.color) >= 0 ? S.color : "#FFE14D";
   const inkc = (S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF") ? "#E03E3E" : S.color;
-  let firstId = null;
-  mutate(() => {
-    Object.keys(pages).map(Number).sort((a, b) => a - b).forEach((pi, n) => {
-      if (kind === "ins" && n) return;                      // 삽입은 선택한 자리의 맨 앞 한 곳에만
-      const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
-      if (text && !n) { it.text = text; it.size = Math.max(8, Math.min(14, Math.round(pages[pi][0][3] * 0.85))); }
-      S.items.push(it);
-      if (!firstId) firstId = it.id;
-    });
-    S.sel = firstId;
+  const typed = kind === "fix" || kind === "ins", before = sig(), made = [];
+  Object.keys(pages).map(Number).sort((a, b) => a - b).forEach((pi, n) => {
+    if (kind === "ins" && n) return;                      // 삽입은 선택한 자리의 맨 앞 한 곳에만
+    const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
+    if (typed && !n) { it.text = ""; it.size = Math.max(8, Math.min(14, Math.round(pages[pi][0][3] * 0.85))); }
+    S.items.push(it);
+    made.push(it);
   });
+  if (!made.length) return;
+  S.sel = made[0].id;
+  if (typed) editMark(made[0], made.map(x => x.id), before);      // 내용을 입력해야 비로소 한 걸음으로 남는다
+  else { pushUndo(before); render(); }
 }
 $("#selBar").addEventListener("mousedown", e => e.preventDefault());       // 선택이 풀리지 않도록
 $("#selBar").addEventListener("click", e => {
@@ -1330,9 +1368,7 @@ $("#selBar").addEventListener("click", e => {
   const kind = b.dataset.k, pages = selHold;
   getSelection().removeAllRanges();
   hideSelBar();
-  if (kind === "fix") askText("수정 내용", "선택한 글자 대신 표시할 내용을 입력합니다.", "", v => addMarks(kind, pages, v));
-  else if (kind === "ins") askText("삽입 내용", "선택한 위치 앞에 삽입할 내용을 입력합니다.", "", v => addMarks(kind, pages, v));
-  else addMarks(kind, pages);
+  addMarks(kind, pages);
 });
 document.addEventListener("pointerup", () => setTimeout(showSelBar, 10));
 document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") showSelBar(); });
