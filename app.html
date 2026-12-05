@@ -843,7 +843,8 @@ function paintSel() {
   const pe = pageEls[it.page];
   if (!pe) return;
   const g = el("g", { "class": "sel-ui" });
-  const r = 4.5 / S.zoom, pad = 3 / S.zoom;
+  /* 펜 · 형광펜은 줄의 굵기까지 감싼다 */
+  const r = 4.5 / S.zoom, pad = 3 / S.zoom + ((it.type === "hl" || it.type === "pen") ? it.width / 2 : 0);
   const hd = (x, y, h) => g.appendChild(el("circle", { "class": "hd", cx: x, cy: y, r: r, "data-h": h }));
   if (it.type === "line" || it.type === "arrow") {
     hd(it.x1, it.y1, "p1"); hd(it.x2, it.y2, "p2");
