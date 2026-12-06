@@ -113,7 +113,8 @@
   table.keys { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   table.keys td { padding: 9px 16px; border-top: 1px solid var(--line-soft); color: var(--muted); }
   table.keys tr:first-child td { border-top: 0; }
-  table.keys td:first-child { width: 42%; color: var(--text); font-weight: 500; }
+  table.keys td:first-child { width: 1%; white-space: nowrap; padding-right: 28px; color: var(--text); font-weight: 500; }   /* 첫 칸은 내용 너비만큼 — 가운데 빈 곳이 생기지 않도록 */
+  @media (max-width: 760px) { table.keys td:first-child { white-space: normal; width: 34%; padding-right: 12px; } }
   kbd {
     display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px;
     background: var(--bg); font: 600 12px/1.6 ui-monospace, Consolas, monospace; color: var(--text); text-align: center;
@@ -177,7 +178,7 @@
     <div class="steps">
       <div class="step"><span class="no">1</span><h3>문서 열기</h3><p>PDF·PNG·JPG 문서를 화면에 끌어다 놓거나 「파일 선택」으로 엽니다.</p></div>
       <div class="step"><span class="no">2</span><h3>피드백 표시</h3><p>도구를 선택하여 문서 위에 표시하고, 글자를 끌어 선택하여 교정 표시를 넣습니다. 확인이 필요한 항목은 확인 목록에 추가합니다.</p></div>
-      <div class="step"><span class="no">3</span><h3>작업 파일 저장</h3><p>「저장」을 누르면 문서와 피드백이 함께 담긴 작업 파일(HTML)이 생성됩니다. 다시 열어 이어서 수정합니다.</p></div>
+      <div class="step"><span class="no">3</span><h3>작업 파일 저장</h3><p>「저장」을 누르면 문서와 피드백이 함께 담긴 작업 파일(.pdfmemo)이 생성됩니다. PDF 메모의 「열기」로 다시 열어 이어서 수정합니다.</p></div>
       <div class="step"><span class="no">4</span><h3>PDF로 내보내기</h3><p>피드백이 표시된 PDF 파일을 생성합니다. 원본 문서는 변경되지 않습니다.</p></div>
     </div>
   </div>
@@ -192,7 +193,7 @@
       <div class="feat">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="12" height="10" rx="1.5"/><path d="M13 19l8-8"/><path d="M16 11h5v5"/></svg></span>
         <h3>글상자, 도형, 이미지</h3>
-        <p>글상자, 사각형, 타원, 선, 화살표를 문서 위에 배치합니다. 좌측 「서식」에서 선 굵기·글자 크기·굵게·기울임·배경·테두리를 조절하며, 배경은 글자가 있는 부분에만 글자색을 옅고 반투명하게 깔아 아래 내용이 비쳐 보입니다. 색은 기본 색 외에 사용자 지정 색을 6개까지 추가할 수 있습니다. PC에 있는 사진이나 클립보드에 복사한 캡처 화면도 문서 위에 넣을 수 있고, 선택한 항목은 복사하여 다른 페이지의 같은 위치에 붙여 넣을 수 있습니다. 항목을 하나 넣으면 [선택] 도구로 돌아가며, 「연속 모드」를 켜 두면 같은 도구로 이어서 넣을 수 있습니다.</p>
+        <p>글상자, 사각형, 타원, 선, 화살표를 문서 위에 배치합니다. 좌측 「서식」에서 선 굵기·글자 크기·굵게·기울임·배경·테두리를 조절하며, 배경은 글자가 있는 부분에만 글자색을 옅은 반투명으로 표시하므로 아래 내용이 비쳐 보입니다. 색은 기본 색 외에 사용자 지정 색을 6개까지 추가할 수 있습니다. PC에 있는 사진이나 클립보드에 복사한 캡처 화면도 문서 위에 넣을 수 있고, 선택한 항목은 복사하여 다른 페이지의 같은 위치에 붙여 넣을 수 있습니다. 항목을 하나 넣으면 [선택] 도구로 전환되며, 「연속 모드」를 체크하여 활성화하면 같은 도구로 이어서 넣을 수 있습니다.</p>
       </div>
       <div class="feat">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h16"/></svg></span>
@@ -202,7 +203,7 @@
       <div class="feat">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M7 6h10"/><path d="M9 18h6"/></svg></span>
         <h3>글자 선택 교정 표시</h3>
-        <p>문서의 글자를 끌어 선택하면 형광·밑줄·삭제·수정·삽입 표시를 넣을 수 있습니다. 수정과 삽입은 변경할 내용을 함께 표시하며, 내용이 길면 페이지 안에서 자동으로 줄이 바뀝니다. 입력한 내용은 언제든지 다시 수정할 수 있고, 「배경」을 켜면 내용 뒤에 글자색이 옅게 깔립니다.</p>
+        <p>문서의 글자를 끌어 선택하면 형광·밑줄·삭제·수정·삽입 표시를 넣을 수 있습니다. 수정과 삽입은 변경할 내용을 함께 표시하며, 내용이 길면 페이지 안에서 자동으로 줄이 바뀝니다. 입력한 내용은 언제든지 다시 수정할 수 있고, 「배경」을 선택하면 내용 뒤에 글자색이 옅게 표시됩니다.</p>
       </div>
       <div class="feat">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span>
@@ -230,13 +231,16 @@
     <p class="sub">이어서 수정할 때는 작업 파일을, 상대방에게 전달할 때는 PDF를 사용합니다.</p>
     <div class="two">
       <div class="card">
-        <h3>작업 파일 (HTML)</h3>
+        <h3>작업 파일 (.pdfmemo)</h3>
         <p>문서와 피드백이 한 파일에 함께 저장됩니다.</p>
         <ul>
-          <li>파일을 열면 이전 상태에서 <b>이어서 수정</b>할 수 있습니다.</li>
+          <li>PDF 메모의 「열기」로 열면 이전 상태에서 <b>이어서 수정</b>할 수 있으며, 항상 <b>최신 판의 도구</b>로 열립니다.</li>
+          <li>PDF 메모를 앱으로 설치하면 작업 파일을 두 번 클릭하여 바로 열 수 있습니다.</li>
+          <li>문서와 피드백 데이터만 담기며 프로그램 코드는 포함되지 않으므로, 파일 자체가 실행되지 않습니다.</li>
           <li>확인 목록의 설명과 <b>확인 여부(체크)</b>도 함께 저장됩니다.</li>
           <li>원본 PDF가 포함되므로 원본 파일을 따로 보관하지 않아도 됩니다.</li>
-          <li>다른 사람에게 전달하면 원본 문서도 함께 전달됩니다.</li>
+          <li>다른 사람에게 전달하면 원본 문서도 함께 전달됩니다. 받는 사람은 PDF 메모에서 「열기」로 엽니다.</li>
+          <li>예전 판에서 저장한 작업 파일(HTML)도 「열기」로 열 수 있으며, 다시 저장하면 .pdfmemo로 바뀝니다.</li>
         </ul>
       </div>
       <div class="card">
@@ -344,8 +348,8 @@
       <b>함께 사용하는 공개 구성 요소</b> — pdf.js(Apache License 2.0), pdf-lib(MIT License), @pdf-lib/fontkit(MIT License), 나눔고딕(SIL Open Font License 1.1)은 각 구성 요소의 라이선스를 따릅니다.<br>
       <b>보증의 부인</b> — PDF 메모는 있는 그대로 제공되며, 사용 과정에서 생긴 문서 손실이나 손해에 대하여 저작자는 책임을 지지 않습니다. 중요한 문서는 원본을 따로 보관하기 바랍니다.
       PDF 메모는 문서와 입력 내용을 저작자나 제3자에게 전송하지 않습니다.<br>
-      <b>신뢰할 수 있는 파일에만 사용</b> — 작업 파일은 HTML 문서이므로, 열면 그 안에 담긴 내용이 브라우저에서 그대로 실행됩니다. 저작자는 타인이 변조하였거나 출처를 확인할 수 없는 작업 파일 · PDF 파일의 안전성을 보장하지 않습니다.
-      <b>출처가 확인된 신뢰할 수 있는 파일에만 사용하고, 출처를 알 수 없는 작업 파일은 더블클릭하여 열지 말고 PDF 메모의 「열기」로 열기 바랍니다.</b> 이를 지키지 않아 생긴 피해에 대하여 저작자는 책임을 지지 않습니다.<br>
+      <b>신뢰할 수 있는 파일에만 사용</b> — 저작자는 타인이 변조하였거나 출처를 확인할 수 없는 작업 파일 · PDF 파일의 안전성을 보장하지 않습니다. 특히 예전 판의 작업 파일(HTML)은 두 번 클릭하면 그 안에 담긴 내용이 브라우저에서 그대로 실행되므로, 반드시 PDF 메모의 「열기」로 열기 바랍니다.
+      <b>출처가 확인된 신뢰할 수 있는 파일에만 사용하기 바랍니다.</b> 이를 지키지 않아 생긴 피해에 대하여 저작자는 책임을 지지 않습니다.<br>
       <b>문의</b> — 이용 범위에 대한 문의나 위 범위를 벗어난 사용 허락은 GitHub 저장소의 Issues로 요청하기 바랍니다.
     </div>
   </div>
