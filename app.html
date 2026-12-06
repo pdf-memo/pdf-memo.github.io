@@ -418,7 +418,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
     <h2>문서를 이곳에 끌어다 놓아 시작합니다</h2>
     <p><b>PDF · PNG · JPG</b> 문서를 놓으면 그 위에 피드백을 남길 수 있습니다.<br>
-       저장해 둔 <b>작업 파일(HTML)</b>을 놓으면 이어서 수정합니다.</p>
+       저장해 둔 <b>작업 파일(.pdfmemo)</b>을 놓으면 이어서 수정합니다.</p>
     <div class="row">
       <button class="btn btn-primary" id="btnPick">파일 선택</button>
     </div>
@@ -451,7 +451,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button id="findClose" title="닫기 (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <input type="file" id="imgPick" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
-<input type="file" id="filePick" accept=".pdf,.png,.jpg,.jpeg,.html,.htm,application/pdf,image/png,image/jpeg,text/html" hidden>
+<input type="file" id="filePick" accept=".pdf,.png,.jpg,.jpeg,.pdfmemo,.html,.htm,application/pdf,image/png,image/jpeg" hidden>
 <div id="ovl"><div id="dlg"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgBtns"></div></div></div>
 <div id="busy"><div class="spin"></div>
   <div class="fun-icons"><div class="track"><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h4"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8.5 8.5H6.5v-5z"/><path d="M4 21h16"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h4"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8.5 8.5H6.5v-5z"/><path d="M4 21h16"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg></span></div></div>
@@ -459,12 +459,9 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <div id="busyTxt"></div></div>
 <div id="toastHost"></div>
 
-<script id="fbData" type="application/json"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
 <script>
 "use strict";
-/* 저장할 때 원본으로 쓰기 위해, 화면이 바뀌기 전의 모습을 먼저 붙잡아 둔다 */
-const PRISTINE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -666,10 +663,11 @@ function redo() {
 /* ---------- 문서 열기 ---------- */
 async function openFile(file) {
   if (!file) return;
-  if (/\.html?$/i.test(file.name)) return openWork(await file.text());
+  if (/\.pdfmemo$/i.test(file.name)) return openMemo(await file.text());
+  if (/\.html?$/i.test(file.name)) return openWork(await file.text());          // 예전(v1.1.0 이전) 작업 파일
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
   const isImg = /\.(png|jpe?g)$/i.test(file.name) || /^image\/(png|jpeg)$/.test(file.type);
-  if (!isPdf && !isImg) { toast("PDF · PNG · JPG 문서 또는 작업 파일(HTML)만 열 수 있습니다", "warn"); return; }
+  if (!isPdf && !isImg) { toast("PDF · PNG · JPG 문서 또는 작업 파일(.pdfmemo)만 열 수 있습니다", "warn"); return; }
   busy(true, "문서를 읽는 중…");
   try {
     let bytes = new Uint8Array(await file.arrayBuffer());
@@ -1338,7 +1336,7 @@ function renderNotes() {
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
   if (!order.length) {
-    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.<br><br>목록의 내용과 확인 여부는 <b>작업 파일(HTML)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>';
+    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.<br><br>목록의 내용과 확인 여부는 <b>작업 파일(.pdfmemo)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>';
     return;
   }
   const shown = order.filter(x => !onlyOpen || !x.done);
@@ -2451,26 +2449,22 @@ $("#btnUndo").onclick = undo;
 $("#btnRedo").onclick = redo;
 
 /* ============================================================
-   작업 파일 — 이 도구 자체에 문서와 피드백을 담아 HTML 한 벌로 남긴다.
-   그 파일을 열면 하던 데서 이어진다.
+   작업 파일(.pdfmemo) — 문서와 피드백 데이터만 담는다 (프로그램 코드는 담지 않는다).
+   PDF 메모의 「열기」로 열면 늘 최신 판의 도구로 이어서 작업한다.
+   예전 판이 저장한 HTML 작업 파일도 「열기」로 계속 열 수 있다.
    ============================================================ */
-const DATA_MARK = '<script id="fbData" type="application/json">';
-function workHtml() {
-  const data = { v: 1, name: S.name, pdf: bytesToB64(S.pdf), items: S.items };
-  const json = JSON.stringify(data).replace(/</g, "\\u003c");
-  const i = PRISTINE.indexOf(DATA_MARK);
-  if (i < 0) throw new Error("원본 구조를 찾지 못하였습니다");
-  const s = i + DATA_MARK.length, e = PRISTINE.indexOf("<\/script>", s);
-  return PRISTINE.slice(0, s) + json + PRISTINE.slice(e);
+const MEMO_FORMAT = "pdf-memo", APP_VER = "1.1.0";
+function workData() {
+  return JSON.stringify({ format: MEMO_FORMAT, v: 2, app: APP_VER, name: S.name, pdf: bytesToB64(S.pdf), items: S.items });
 }
 async function saveWork() {
   if (!S.pdf) return;
   if (editingId) endEdit();
-  const name = "[PDF 메모] " + fileSafe(S.name) + ".html";
-  const h = await pickSave(name, "HTML 문서", "text/html", ".html");
+  const name = fileSafe(S.name) + ".pdfmemo";
+  const h = await pickSave(name, "PDF 메모 작업 파일", "application/json", ".pdfmemo");
   if (h === "cancel") return "cancel";
   try {
-    await writeTo(h, new Blob([workHtml()], { type: "text/html;charset=utf-8" }), name);
+    await writeTo(h, new Blob([workData()], { type: "application/json" }), name);
     markSaved();
     toast("작업 파일로 저장하였습니다");
     return "saved";
@@ -2479,6 +2473,8 @@ async function saveWork() {
     toast("저장하지 못하였습니다: " + (e && e.message || e), "err", 6000);
   }
 }
+/* 예전 HTML 작업 파일 — 안에 담긴 데이터만 읽는다 (파일 속 코드는 실행하지 않는다) */
+const DATA_MARK = '<script id="fbData" type="application/json">';
 function readWork(text) {
   const i = text.indexOf(DATA_MARK);
   if (i < 0) return null;
@@ -2487,10 +2483,21 @@ function readWork(text) {
   if (!raw) return null;
   return JSON.parse(raw);
 }
+async function openMemo(text) {
+  let d = null;
+  try { d = JSON.parse(text); } catch (e) {}
+  if (!d || d.format !== MEMO_FORMAT) { toast("PDF 메모의 작업 파일이 아닙니다", "err", 5000); return; }
+  return openData(d);
+}
 async function openWork(text) {
+  let d = null;
+  try { d = readWork(text); } catch (e) {}
+  return openData(d);
+}
+async function openData(d) {
   busy(true, "작업 파일을 여는 중…");
   try {
-    const d = readWork(text);
+    if (!d || typeof d.pdf !== "string" || !/^[A-Za-z0-9+\/=\s]+$/.test(d.pdf)) throw new Error("PDF 메모의 작업 파일이 아닙니다");
     if (!d || !d.pdf) throw new Error("PDF 메모의 작업 파일이 아닙니다");
     await loadDoc(b64ToBytes(d.pdf), d.name, Array.isArray(d.items) ? d.items : []);
     toast("작업 파일을 불러왔습니다 · 피드백 " + S.items.length + "개");
@@ -2746,14 +2753,7 @@ window.addEventListener("resize", () => paintSel());
 
 addScreenFont(false); addScreenFont(true);
 
-/* 작업 파일로 저장된 것을 열었으면 담긴 문서를 바로 띄운다 */
-window.addEventListener("load", () => {
-  let d = null;
-  try { const raw = document.getElementById("fbData").textContent.trim(); if (raw) d = JSON.parse(raw); } catch (e) {}
-  if (d && d.pdf) openWork(DATA_MARK + JSON.stringify(d).replace(/</g, "\\u003c") + "<\/script>");
-});
-/* 앱으로 설치하였을 때 — 인터넷이 끊겨도 열리게 하고, PDF 를 이 앱으로 바로 열 수 있게 한다.
-   작업 파일(내 컴퓨터의 HTML)로 열었을 때에는 건드리지 않는다. */
+/* 앱으로 설치하였을 때 — 인터넷이 끊겨도 열리게 하고, PDF · 작업 파일(.pdfmemo)을 이 앱으로 바로 열 수 있게 한다. */
 if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
@@ -2764,7 +2764,7 @@ if (window.launchQueue) {
     guard(() => openFile(f));
   });
 }
-window.fb = { S, render, setTool, exportPdf, workHtml, loadDoc, openWork };
+window.fb = { S, render, setTool, exportPdf, workData, loadDoc, openWork, openMemo };
 </script>
 </body>
 </html>
