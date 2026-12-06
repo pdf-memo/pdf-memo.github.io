@@ -647,8 +647,13 @@ function applyZoom() {
     pe.html.style.transform = "scale(" + S.zoom + ")";
   });
   render();
-  clearTimeout(applyZoom.t);
-  applyZoom.t = setTimeout(() => pageEls.forEach((pe, i) => { if (pe.scale) paintCanvas(i); }), 160);
+  /* 지금 보이는 면만 바로 다시 그리고, 나머지는 화면에 들어올 때 그린다 (문서가 길어도 확대가 느려지지 않게) */
+  const st = $("#stage").getBoundingClientRect();
+  pageEls.forEach((pe, i) => {
+    const r = pe.el.getBoundingClientRect();
+    if (r.bottom > st.top - 300 && r.top < st.bottom + 300) paintCanvas(i);
+    else pe.scale = 0;
+  });
 }
 async function paintCanvas(i) {
   const pe = pageEls[i];
@@ -669,16 +674,42 @@ async function paintCanvas(i) {
   const want = Math.min(3, S.zoom * (window.devicePixelRatio || 1));
   if (Math.abs(pe.scale - want) >= 0.01) paintCanvas(i);       // 그리는 사이에 배율이 바뀌었으면 다시
 }
-function setZoom(z) {
-  z = Math.max(0.3, Math.min(4, Math.round(z * 20) / 20));
-  if (z === S.zoom) return;
-  const st = $("#stage"), ratio = z / S.zoom;
-  const cx = st.scrollLeft + st.clientWidth / 2, cy = st.scrollTop + st.clientHeight / 2;
-  S.zoom = z;
-  applyZoom();
-  st.scrollLeft = cx * ratio - st.clientWidth / 2;
-  st.scrollTop = cy * ratio - st.clientHeight / 2;
+/* 확대 · 축소 — 누르거나 휠을 돌리는 동안에는 화면을 그림처럼 늘이기만 하고(즉시, 부드럽게),
+   손을 멈춘 뒤에 한 번만 실제 크기로 다시 배치한다. 가리킨 자리(휠은 마우스 자리, 단추는 화면 가운데)가 그대로 머문다. */
+const ZG = { on: false, base: 1, target: 1, ox: 0, oy: 0, ax: 0, ay: 0, t: 0 };
+function setZoom(z, anchor) {
+  z = Math.max(0.3, Math.min(4, z));
+  if (!pageEls.length) return;
+  const st = $("#stage"), pages = $("#pages");
+  if (!ZG.on) {
+    const sr = st.getBoundingClientRect(), pr = pages.getBoundingClientRect();
+    const a = anchor || { x: sr.left + sr.width / 2, y: sr.top + sr.height / 2 };
+    ZG.on = true; ZG.base = S.zoom; ZG.ax = a.x; ZG.ay = a.y;
+    ZG.ox = a.x - pr.left; ZG.oy = a.y - pr.top;
+    pages.style.transformOrigin = ZG.ox + "px " + ZG.oy + "px";
+    pages.style.willChange = "transform";
+    hideSelBar(); $("#itBar").classList.remove("show");
+  }
+  ZG.target = z;
+  pages.style.transform = "scale(" + (z / ZG.base) + ")";
+  $("#zoomTxt").textContent = Math.round(z * 100) + "%";
+  clearTimeout(ZG.t);
+  ZG.t = setTimeout(commitZoom, 170);
 }
+function commitZoom() {
+  if (!ZG.on) return;
+  const st = $("#stage"), pages = $("#pages"), ratio = ZG.target / ZG.base;
+  pages.style.transform = ""; pages.style.transformOrigin = ""; pages.style.willChange = "";
+  ZG.on = false;
+  if (Math.abs(ZG.target - S.zoom) < 0.001) return;
+  S.zoom = ZG.target;
+  applyZoom();
+  /* 가리켰던 내용이 같은 화면 자리에 오도록 스크롤을 맞춘다 */
+  const pr = pages.getBoundingClientRect();
+  st.scrollLeft += (pr.left + ZG.ox * ratio) - ZG.ax;
+  st.scrollTop += (pr.top + ZG.oy * ratio) - ZG.ay;
+}
+const zoomNow = () => ZG.on ? ZG.target : S.zoom;
 
 /* ============================================================
    문서 내 검색 — 글자 층을 만들어 두고, 그 안에서 찾아 칠한다.
@@ -1986,10 +2017,13 @@ document.addEventListener("keydown", e => {
 $("#stage").addEventListener("wheel", e => {
   if (!e.ctrlKey && !e.metaKey) return;
   e.preventDefault();
-  setZoom(S.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+  /* 마우스 휠은 한 칸에 10% 안팎, 터치패드는 움직인 만큼 매끄럽게 */
+  const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  setZoom(zoomNow() * Math.exp(-Math.max(-120, Math.min(120, dy)) * 0.0011), { x: e.clientX, y: e.clientY });
 }, { passive: false });
-$("#zIn").onclick = () => setZoom(S.zoom + 0.1);
-$("#zOut").onclick = () => setZoom(S.zoom - 0.1);
+const zoomStep = d => { const z = zoomNow(), n = Math.round(z * 10 + d) / 10; setZoom(n); };
+$("#zIn").onclick = () => zoomStep(1);
+$("#zOut").onclick = () => zoomStep(-1);
 $("#btnUndo").onclick = undo;
 $("#btnRedo").onclick = redo;
 
