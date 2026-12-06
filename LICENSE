@@ -34,6 +34,10 @@ Copyright (c) 2026 Sani. All rights reserved.
 7. 보증의 부인
    소프트웨어는 "있는 그대로" 제공되며, 명시적이든 묵시적이든 어떠한 보증도 하지 않습니다.
    소프트웨어의 사용으로 생긴 문서 손실이나 손해에 대하여 저작자는 책임을 지지 않습니다.
+   작업 파일은 HTML 문서이므로, 열면 그 안에 담긴 내용이 브라우저에서 그대로 실행됩니다.
+   저작자는 타인이 변조하였거나 출처를 확인할 수 없는 작업 파일 · PDF 파일의 안전성을 보장하지
+   않습니다. 이용자는 출처가 확인된 신뢰할 수 있는 파일에만 소프트웨어를 사용하여야 하며,
+   이를 지키지 않아 생긴 피해에 대하여 저작자는 책임을 지지 않습니다.
 
 8. 문의
    이용 범위에 대한 문의나 위 범위를 벗어난 사용 허락은 이 저장소의 Issues로 요청하기 바랍니다.
@@ -54,5 +58,9 @@ Copyright (c) 2026 Sani. All rights reserved.
 - Third-party components (pdf.js, pdf-lib, @pdf-lib/fontkit, NanumGothic) are subject to
   their own licenses.
 - The software is provided "as is", without warranty of any kind.
+- Work files are HTML documents and run in your browser when opened. The author does not
+  guarantee the safety of work files or PDF files that have been altered by others or whose
+  origin cannot be verified. Use the software only with files from trusted sources; the
+  author is not liable for any damage resulting from failure to do so.
 
 In case of any discrepancy, the Korean version above prevails.

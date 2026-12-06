@@ -427,7 +427,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 <div id="toastHost"></div>
 
 <script id="fbData" type="application/json"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
 <script>
 "use strict";
 /* 저장할 때 원본으로 쓰기 위해, 화면이 바뀌기 전의 모습을 먼저 붙잡아 둔다 */
@@ -439,19 +439,36 @@ const CDN = {
   pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
   pdfLib: "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
   fontkit: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js",
-  font: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Regular.ttf",
-  fontBold: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Bold.ttf"
+  font: "https://cdn.jsdelivr.net/gh/google/fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/nanumgothic/NanumGothic-Regular.ttf",
+  fontBold: "https://cdn.jsdelivr.net/gh/google/fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/nanumgothic/NanumGothic-Bold.ttf"
 };
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+/* 내려받은 구성 요소가 변조되지 않았는지 확인하는 값 (SRI) — 값이 다르면 쓰지 않는다 */
+const SRI = {
+  pdfWorker: "sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2",
+  pdfLib: "sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI",
+  fontkit: "sha384-2p6U+1mmqF10USehFeRiyG2ESG9FwIqN+jxULn5w9jjQIihSn9Pt13dVCn/Hawjn",
+  font: "sha384-9iNVD/2+xFrJXDg9d28QtWgPqj9sq3OTNxHKxBsN6cHslnpQvm5++VjEdfOI8cbn",
+  fontBold: "sha384-8gfWgnGPv0XA9Ku3Ztq8637gMJT1n1Et+Zhe/BkHaBf2C86XxIYBdtAGqO7yUfPE"
+};
+/* pdf.js 작업자도 확인을 거친 뒤 blob 주소로 넘긴다 */
+let workerP = null;
+function ensureWorker() {
+  if (!workerP) workerP = fetch(CDN.pdfWorker, { integrity: SRI.pdfWorker, mode: "cors" })
+    .then(r => { if (!r.ok) throw new Error("PDF 구성 요소를 내려받지 못하였습니다"); return r.blob(); })
+    .then(b => { pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([b], { type: "text/javascript" })); })
+    .catch(e => { workerP = null; throw e; });
+  return workerP;
+}
 const SVGNS = "http://www.w3.org/2000/svg";
 
 /* 화면과 PDF 의 글자 너비가 같도록 같은 글꼴을 화면에도 쓴다 */
-(() => {
-  const st = document.createElement("style");
-  st.textContent = "@font-face{font-family:'FbFont';font-display:swap;font-weight:400;src:url('" + CDN.font + "') format('truetype');}" +
-    "@font-face{font-family:'FbFont';font-display:swap;font-weight:700;src:url('" + CDN.fontBold + "') format('truetype');}";
-  document.head.appendChild(st);
-})();
+/* 확인을 거친 글꼴 파일을 화면용으로도 같이 쓴다 (PDF 내보내기와 한 번만 내려받는다) */
+function addScreenFont(bold) {
+  fontBytes(bold).then(b => {
+    const f = new FontFace("FbFont", b.slice().buffer, { weight: bold ? "700" : "400", display: "swap" });
+    return f.load().then(() => document.fonts.add(f));
+  }).catch(e => console.warn(e));
+}
 
 /* ---------- 상태 ---------- */
 const COLORS = ["#E03E3E", "#D9730D", "#DFAB01", "#0F7B6C", "#2383E2", "#6940A5", "#AD1A72", "#37352F", "#787774", "#FFFFFF", "#FFE14D", "#7CE38B"];
@@ -552,21 +569,22 @@ async function writeTo(handle, blob, name) {
   if (handle) { const w = await handle.createWritable(); await w.write(blob); await w.close(); }
   else download(blob, name);
 }
-function loadScript(src) {
+function loadScript(src, sri) {
   return new Promise((res, rej) => {
     const s = document.createElement("script");
+    if (sri) { s.integrity = sri; s.crossOrigin = "anonymous"; }
     s.src = src; s.onload = res; s.onerror = () => rej(new Error("구성 요소를 내려받지 못하였습니다"));
     document.head.appendChild(s);
   });
 }
 async function ensureLibs() {
-  if (!window.PDFLib) await loadScript(CDN.pdfLib);
-  if (!window.fontkit) await loadScript(CDN.fontkit);
+  if (!window.PDFLib) await loadScript(CDN.pdfLib, SRI.pdfLib);
+  if (!window.fontkit) await loadScript(CDN.fontkit, SRI.fontkit);
 }
 const fontBytesP = {};
 function fontBytes(bold) {
   const k = bold ? "fontBold" : "font";
-  if (!fontBytesP[k]) fontBytesP[k] = fetch(CDN[k]).then(r => { if (!r.ok) throw new Error("글꼴을 내려받지 못하였습니다"); return r.arrayBuffer(); })
+  if (!fontBytesP[k]) fontBytesP[k] = fetch(CDN[k], { integrity: SRI[k], mode: "cors" }).then(r => { if (!r.ok) throw new Error("글꼴을 내려받지 못하였습니다"); return r.arrayBuffer(); })
     .then(b => new Uint8Array(b)).catch(e => { delete fontBytesP[k]; throw e; });
   return fontBytesP[k];
 }
@@ -627,9 +645,45 @@ async function imageToPdf(bytes, isPng) {
   doc.addPage([w, h]).drawImage(img, { x: 0, y: 0, width: w, height: h });
   return await doc.save();
 }
+/* 작업 파일에서 읽은 항목 검사 — 정해진 형식의 값만 받아들인다.
+   (조작된 작업 파일이 화면에 HTML · 스크립트를 끼워 넣지 못하게 한다) */
+function cleanItems(arr, nPages) {
+  const NUM = ["x", "y", "w", "h", "x1", "y1", "x2", "y2", "size", "width"];
+  const BOOL = ["border", "bold", "italic", "listed", "done"];
+  const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
+  const hex = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
+  const out = [];
+  (Array.isArray(arr) ? arr : []).forEach(o => {
+    if (!o || typeof o !== "object") return;
+    const page = Number(o.page);
+    if (!Number.isInteger(page) || page < 0 || page >= nPages) return;
+    if (!Object.prototype.hasOwnProperty.call(KIND, o.type) && o.type !== "mark") return;
+    if (o.type === "mark" && !Object.prototype.hasOwnProperty.call(MARKK, o.kind)) return;
+    const it = { id: String(o.id || ""), type: o.type, page: page, color: hex(o.color) ? o.color : "#E03E3E" };
+    if (o.type === "mark") it.kind = o.kind;
+    NUM.forEach(k => { if (k in o) it[k] = num(o[k]); });
+    if ("size" in it && !(it.size >= 4 && it.size <= 200)) it.size = 12;
+    if ("width" in it && !(it.width > 0 && it.width <= 60)) it.width = 2;
+    BOOL.forEach(k => { if (o[k]) it[k] = true; });
+    if ("text" in o) it.text = String(o.text);
+    if ("memo" in o) it.memo = String(o.memo);
+    if (Array.isArray(o.pts)) it.pts = o.pts.filter(Array.isArray).map(q => [num(q[0]), num(q[1])]);
+    if (Array.isArray(o.rects)) it.rects = o.rects.filter(Array.isArray).map(r => [num(r[0]), num(r[1]), num(r[2]), num(r[3])]);
+    if (o.type === "image") {
+      if (typeof o.src !== "string" || !/^data:image\/(png|jpeg|gif|webp|bmp);base64,[A-Za-z0-9+\/=]+$/.test(o.src)) return;
+      it.src = o.src;
+    } else if ("src" in o) it.src = String(o.src);
+    if ((it.type === "pen" || it.type === "hl") && !(it.pts && it.pts.length)) return;
+    if (it.type === "mark" && !(it.rects && it.rects.length)) return;
+    out.push(it);
+  });
+  return out;
+}
 async function loadDoc(bytes, name, items) {
   if (!window.pdfjsLib) throw new Error("PDF 구성 요소를 불러오지 못하였습니다. 인터넷 연결을 확인하기 바랍니다.");
-  const doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  await ensureWorker();
+  /* isEvalSupported:false — 조작된 글꼴로 스크립트를 실행시키는 취약점(CVE-2024-4367)을 막는다 */
+  const doc = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
   const list = [], views = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const pg = await doc.getPage(i);
@@ -638,9 +692,10 @@ async function loadDoc(bytes, name, items) {
     views.push({ page: pg, vp: vp });
   }
   pdfDoc = doc; vps = views;
-  S.pdf = bytes; S.name = name || "문서"; S.pages = list;
-  S.items = items || []; S.sel = null;
+  S.pdf = bytes; S.name = String(name || "문서").slice(0, 200); S.pages = list;
+  S.items = cleanItems(items || [], list.length); S.sel = null;
   S.seq = S.items.reduce((m, x) => Math.max(m, Number(String(x.id).slice(1)) || 0), 0) + 1;
+  { const seen = {}; S.items.forEach(x => { if (!/^a\d{1,9}$/.test(x.id) || seen[x.id]) x.id = newId(); seen[x.id] = 1; }); }
   undoStack.length = 0; redoStack.length = 0; paintUndo();
   $("#fileName").textContent = S.name;
   document.title = S.name + " — PDF 메모";
@@ -2171,7 +2226,7 @@ $("#btnRedo").onclick = redo;
 const DATA_MARK = '<script id="fbData" type="application/json">';
 function workHtml() {
   const data = { v: 1, name: S.name, pdf: bytesToB64(S.pdf), items: S.items };
-  const json = JSON.stringify(data).replace(/<\//g, "<\\/");
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const i = PRISTINE.indexOf(DATA_MARK);
   if (i < 0) throw new Error("원본 구조를 찾지 못하였습니다");
   const s = i + DATA_MARK.length, e = PRISTINE.indexOf("<\/script>", s);
@@ -2446,11 +2501,13 @@ document.addEventListener("drop", e => {
 window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault(); e.returnValue = ""; } });
 window.addEventListener("resize", () => paintSel());
 
+addScreenFont(false); addScreenFont(true);
+
 /* 작업 파일로 저장된 것을 열었으면 담긴 문서를 바로 띄운다 */
 window.addEventListener("load", () => {
   let d = null;
   try { const raw = document.getElementById("fbData").textContent.trim(); if (raw) d = JSON.parse(raw); } catch (e) {}
-  if (d && d.pdf) openWork(DATA_MARK + JSON.stringify(d).replace(/<\//g, "<\\/") + "<\/script>");
+  if (d && d.pdf) openWork(DATA_MARK + JSON.stringify(d).replace(/</g, "\\u003c") + "<\/script>");
 });
 /* 앱으로 설치하였을 때 — 인터넷이 끊겨도 열리게 하고, PDF 를 이 앱으로 바로 열 수 있게 한다.
    작업 파일(내 컴퓨터의 HTML)로 열었을 때에는 건드리지 않는다. */
