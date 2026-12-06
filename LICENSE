@@ -1,0 +1,58 @@
+PDF 메모 이용 허락 조건 (PDF Memo License)
+
+Copyright (c) 2026 Sani. All rights reserved.
+
+이 저장소에 포함된 PDF 메모의 소스 코드, 화면 구성, 아이콘, 문서(이하 "소프트웨어")에 대한
+저작권은 저작자(Sani)에게 있습니다. 저작자는 아래 조건에 따라 소프트웨어의 이용을 허락합니다.
+
+1. 사용
+   누구나 소프트웨어를 개인, 업무, 교육 목적으로 무료로 사용할 수 있습니다.
+
+2. 열람 및 수정
+   소스 코드를 열람할 수 있으며, 본인의 사용을 위하여 소스 코드를 수정할 수 있습니다.
+
+3. 배포 제한
+   다음 행위는 저작자의 사전 서면 허락 없이 할 수 없습니다.
+   가. 수정한 소스 코드 또는 이를 바탕으로 만든 프로그램을 다른 사람에게 배포, 게시, 공유하는 행위
+   나. 소프트웨어 또는 그 수정본을 판매하거나, 다른 서비스나 제품에 포함하여 제공하는 행위
+   다. 소프트웨어를 자신이 만든 것처럼 표시하는 행위
+   다른 사람에게 소프트웨어를 소개할 때에는 공식 주소를 안내하기 바랍니다.
+
+4. 표시 유지
+   소스 코드와 화면에 있는 저작권 표시 및 이 이용 허락 조건을 삭제하거나 변경할 수 없습니다.
+
+5. 결과물
+   이용자가 소프트웨어로 만든 작업 파일과 PDF 파일에 대한 권리는 이용자에게 있습니다.
+
+6. 제3자 구성 요소
+   소프트웨어는 실행 중에 다음 공개 구성 요소를 내려받아 사용하며, 각 구성 요소는 고유의 라이선스를 따릅니다.
+   - pdf.js (Mozilla) — Apache License 2.0
+   - pdf-lib — MIT License
+   - @pdf-lib/fontkit — MIT License
+   - 나눔고딕 (NAVER) — SIL Open Font License 1.1
+
+7. 보증의 부인
+   소프트웨어는 "있는 그대로" 제공되며, 명시적이든 묵시적이든 어떠한 보증도 하지 않습니다.
+   소프트웨어의 사용으로 생긴 문서 손실이나 손해에 대하여 저작자는 책임을 지지 않습니다.
+
+8. 문의
+   이용 범위에 대한 문의나 위 범위를 벗어난 사용 허락은 이 저장소의 Issues로 요청하기 바랍니다.
+
+-------------------------------------------------------------------------------
+
+PDF Memo License (English summary)
+
+Copyright (c) 2026 Sani. All rights reserved.
+
+- You may use this software free of charge for personal, work, and educational purposes.
+- You may view the source code and modify it for your own personal use.
+- You may NOT distribute, publish, or share modified versions (or works based on them),
+  sell the software, or include it in other services or products without prior written
+  permission from the author.
+- You may not remove or alter the copyright notice or these terms.
+- Files you create with the software belong to you.
+- Third-party components (pdf.js, pdf-lib, @pdf-lib/fontkit, NanumGothic) are subject to
+  their own licenses.
+- The software is provided "as is", without warranty of any kind.
+
+In case of any discrepancy, the Korean version above prevails.

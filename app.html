@@ -63,7 +63,7 @@ button, input, textarea { font-family: inherit; font-size: inherit; color: inher
 body.start #top, body.start #main { display: none; }
 
 /* ---------- 도구 띠 ---------- */
-#tools { flex: none; width: 216px; padding: 12px 12px 36px; background: var(--bg); border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+#tools { flex: none; width: 216px; padding: 12px 12px 54px; background: var(--bg); border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
 #tools > * { flex: none; }
 /* 사용 안내는 남는 높이 안에서만 스크롤한다 — 아래 버전 표시와 겹치지 않도록 */
 #tools > .t-fold { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -108,6 +108,9 @@ body.start #top, body.start #main { display: none; }
 .guide-more:hover { text-decoration: underline; text-underline-offset: 2px; }
 .guide kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--border-soft); border-bottom-width: 2px; border-radius: 4px; background: var(--bg-subtle); font: 600 10.5px/1.6 ui-monospace, Consolas, monospace; color: var(--text-muted); text-align: center; }
 /* 창 왼쪽 아래에 늘 머무는 버전 · 저작권 표시 (채움과 같은 모양) */
+#crTerms { position: fixed; left: 12px; bottom: 31px; z-index: 210; font-size: 11px; color: var(--text-faint); text-decoration: none; }
+#crTerms:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+body.tools-off:not(.start) #crTerms { display: none; }
 #crMark { position: fixed; left: 12px; bottom: 11px; z-index: 210; display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.55; color: var(--text-faint); user-select: none; pointer-events: none; }
 #crMark .cr-ver { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--text-muted); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 #crMark a.cr-own { pointer-events: auto; display: inline-flex; align-items: center; height: 16px; line-height: 1; color: var(--text-faint); text-decoration: none; }
@@ -398,6 +401,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="fix" title="삭제 표시와 함께 수정할 내용을 표시">수정</button>
   <button data-k="ins" title="선택한 위치 앞에 삽입할 내용을 표시">삽입</button>
 </div>
+<a id="crTerms" href="index.html#license" target="_blank" rel="noopener">저작권 및 이용 조건</a>
 <div id="crMark"><span class="cr-ver">v1.0.0</span><a class="cr-own" href="index.html" target="_blank" rel="noopener" title="PDF 메모 소개 페이지">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
