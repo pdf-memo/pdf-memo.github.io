@@ -68,7 +68,7 @@ body.start #top, body.start #main { display: none; }
 /* 사용 안내는 남는 높이 안에서만 스크롤한다 — 아래 버전 표시와 겹치지 않도록 */
 #tools > .t-fold { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #tools > .t-fold > * { flex: none; }
-#tools > .t-fold > .guide { flex: 0 1 auto; min-height: 72px; overflow-y: auto; padding: 2px 4px 8px 16px; margin-right: -4px;
+#tools > .t-fold > .guide { flex: 0 1 auto; min-height: 50px; overflow-y: auto; padding: 2px 4px 8px 16px; margin-right: -4px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); }
 .guide::-webkit-scrollbar { width: 6px; }
 .guide::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -76,6 +76,8 @@ body.start #top, body.start #main { display: none; }
 .t-cap { margin: 14px 0 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
 .t-cap:first-child { margin-top: 0; }
 .t-fold .t-cap:first-child { margin-top: 14px; }
+/* 색 · 서식 · 사용 안내 — 영역마다 위에 여백과 옅은 구분선 */
+.t-fold .t-cap { margin: 12px 0 7px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
 .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .tool { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 7px; white-space: nowrap; border: 0; border-radius: var(--radius-lg); background: transparent; font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; }
 .tool svg { width: 17px; height: 17px; flex: none; color: var(--text-muted); }
@@ -83,23 +85,38 @@ body.start #top, body.start #main { display: none; }
 .tool.on { background: var(--accent-bg); color: var(--accent-hover); font-weight: 700; }
 .tool.on svg { color: var(--accent); }
 .tool .key { margin-left: auto; font-size: 10.5px; color: var(--text-faint); font-weight: 600; }
-#swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#swatches, #swCustom { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#swCustom { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-soft); }
+#swCustom[hidden] { display: none; }
+#swPick { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.sw.more, .sw.empty { display: flex; align-items: center; justify-content: center; background: #fff; color: var(--text-faint); }
+.sw.more svg, .sw.empty svg { width: 55%; height: 55%; }
+.sw.more:hover, .sw.empty:hover { color: var(--accent); }
+.sw.more.open { color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sw.empty { box-shadow: none; outline: 1.5px dashed var(--border); outline-offset: -2px; }
+.sw.empty svg { width: 45%; height: 45%; }
 .sw { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); cursor: pointer; padding: 0; }
 .sw.on { box-shadow: 0 0 0 2px var(--accent); }
 .num-row { display: flex; align-items: center; gap: 6px; }
 .num-row label { flex: 1; font-size: 13px; color: var(--text-muted); }
-.num { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
+.num, .seg { flex: none; width: 92px; }     /* 굵기 · 크기 · 글자 모양 · 테두리 칸의 너비를 맞춘다 */
+.num { display: inline-flex; align-items: center; justify-content: space-between; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
 .num button { width: 26px; height: 28px; border: 0; background: transparent; cursor: pointer; }
 .num button:hover { background: var(--bg-hover); }
 .num input { width: 34px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: transparent; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; outline: none; }
 .num input:hover { background: var(--bg-hover); }
 .seg { display: inline-flex; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; overflow: hidden; }
-.seg button { width: 41px; height: 28px; border: 0; background: transparent; cursor: pointer; font-size: 14px; color: var(--text); }
+.seg button { flex: 1; min-width: 0; height: 28px; border: 0; background: transparent; cursor: pointer; font-size: 14px; color: var(--text); }
 .seg button + button { border-left: 1px solid var(--border-soft); }
 .seg button:hover { background: var(--bg-hover); }
 .seg button.on { background: var(--accent-bg); color: var(--accent-hover); }
-.seg button:disabled { color: var(--text-faint, #b4b3ae); background: transparent; cursor: default; }
+/* 쓸 수 없을 때 — 흐린 회색 바탕 · 옅은 선으로, 누를 수 있는 단추와 확실히 구별한다 */
+.seg button:disabled { color: #CFCDC8; background: var(--bg-subtle); cursor: not-allowed; }
+.seg:has(> button:only-child:disabled) { border-color: var(--border-soft); background: var(--bg-subtle); }
 .seg button svg { width: 16px; height: 16px; vertical-align: -3px; }
+.fill-ic { display: inline-block; padding: 0 3px; border-radius: 3px; background: #E3E2DE; line-height: 1.35; font-size: 13px; }
+.seg button.on .fill-ic { background: var(--fill-tint, #D7E7F8); }
+.seg button:disabled .fill-ic { background: transparent; }
 .num input:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--accent); }
 .num-row + .num-row { margin-top: 6px; }
 #btnDel { width: 100%; margin-top: 16px; color: var(--danger); }
@@ -111,12 +128,10 @@ body.start #top, body.start #main { display: none; }
 .guide-more:hover { text-decoration: underline; text-underline-offset: 2px; }
 .guide kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--border-soft); border-bottom-width: 2px; border-radius: 4px; background: var(--bg-subtle); font: 600 10.5px/1.6 ui-monospace, Consolas, monospace; color: var(--text-muted); text-align: center; }
 /* 창 왼쪽 아래에 늘 머무는 버전 · 저작권 표시 (채움과 같은 모양) */
-#crTerms { position: fixed; left: 12px; bottom: 31px; z-index: 210; font-size: 11px; color: var(--text-faint); text-decoration: none; }
-#crTerms:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-body.tools-off:not(.start) #crTerms { display: none; }
-#crMark { position: fixed; left: 12px; bottom: 11px; z-index: 210; display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.55; color: var(--text-faint); user-select: none; pointer-events: none; }
-#crMark .cr-ver { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--text-muted); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
-#crMark a.cr-own { pointer-events: auto; display: inline-flex; align-items: center; height: 16px; line-height: 1; color: var(--text-faint); text-decoration: none; }
+/* 왼쪽 아래 표시 — 판 · 저작권 표시. 도구 칸보다 넓으면(macOS 처럼 글꼴이 넓을 때) 두 줄로 넘긴다 */
+#crMark { position: fixed; left: 12px; bottom: 11px; z-index: 210; max-width: 192px; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; font-size: 10px; line-height: 1.55; color: var(--text-faint); white-space: nowrap; user-select: none; }
+.cr-ver { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border: 1px solid var(--border); border-radius: 999px; background: #fff; font-size: 9.5px; font-weight: 600; line-height: 1; color: var(--text-muted); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+#crMark a.cr-own { display: inline-flex; align-items: center; height: 16px; line-height: 1; color: var(--text-faint); text-decoration: none; }
 #crMark a.cr-own:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 body.tools-off:not(.start) #crMark .cr-own { display: none; }
 body.tools-off:not(.start) #crMark { left: 8px; }
@@ -345,10 +360,12 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <div class="t-fold">
       <div class="t-cap">색</div>
       <div id="swatches"></div>
-      <div class="t-cap">굵기와 크기</div>
+      <div id="swCustom" hidden></div>
+      <input id="swPick" type="color" tabindex="-1" aria-hidden="true">
+      <div class="t-cap">서식</div>
       <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><input id="vWidth" type="text" inputmode="numeric" value="2" title="선 굵기 (1~40) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="width" data-d="1">&#43;</button></span></div>
       <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><input id="vSize" type="text" inputmode="numeric" value="14" title="글자 크기 (8~72) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="size" data-d="1">&#43;</button></span></div>
-      <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button></span></div>
+      <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button><button id="btnFill" title="글상자 배경 — 고른 색을 연하게 칠합니다"><span class="fill-ic">가</span></button></span></div>
       <div class="num-row"><label>테두리</label><span class="seg"><button id="btnBorder" title="글상자 · 이미지 테두리 — 색은 [색], 두께는 [선 굵기]를 따릅니다"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg></button></span></div>
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
@@ -401,8 +418,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="fix" title="삭제 표시와 함께 수정할 내용을 표시">수정</button>
   <button data-k="ins" title="선택한 위치 앞에 삽입할 내용을 표시">삽입</button>
 </div>
-<a id="crTerms" href="index.html#license" target="_blank" rel="noopener">저작권 및 이용 조건</a>
-<div id="crMark"><span class="cr-ver">v1.1.0</span><a class="cr-own" href="index.html" target="_blank" rel="noopener" title="PDF 메모 소개 페이지">&copy; 2026 Sani. All rights reserved.</a></div>
+<div id="crMark"><span class="cr-ver">v1.1.0</span><a class="cr-own" href="https://pdf-memo.github.io/#license" target="_blank" rel="noopener" title="저작권 및 이용 조건">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
   <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">목록에 추가</button>
@@ -477,7 +493,12 @@ function addScreenFont(bold) {
 }
 
 /* ---------- 상태 ---------- */
-const COLORS = ["#E03E3E", "#D9730D", "#DFAB01", "#0F7B6C", "#2383E2", "#6940A5", "#AD1A72", "#37352F", "#787774", "#FFFFFF", "#FFE14D", "#7CE38B"];
+const COLORS = ["#E03E3E", "#D9730D", "#DFAB01", "#0F7B6C", "#2383E2", "#6940A5", "#37352F", "#787774", "#FFFFFF", "#FFE14D"];
+const isHex = c => typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c);
+/* 글상자 배경 — 글자색을 흰색에 섞은 연한 색 (파랑 → 연파랑) */
+const TINT = 0.14;
+const tintRgb = c => { const n = parseInt((isHex(c) ? c : "#E03E3E").slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(255 - (255 - v) * TINT)); };
+const tint = c => "rgb(" + tintRgb(c).join(",") + ")";
 const TOOLS = [
   { v: "select", label: "선택", key: "V", icon: '<path d="M5 3l14 8-6 2-2 6z"/>' },
   { v: "text", label: "글상자", key: "T", icon: '<polyline points="5 7 5 5 19 5 19 7"/><path d="M12 5v14"/><path d="M9 19h6"/>' },
@@ -655,7 +676,7 @@ async function imageToPdf(bytes, isPng) {
    (조작된 작업 파일이 화면에 HTML · 스크립트를 끼워 넣지 못하게 한다) */
 function cleanItems(arr, nPages) {
   const NUM = ["x", "y", "w", "h", "x1", "y1", "x2", "y2", "size", "width"];
-  const BOOL = ["border", "bold", "italic", "listed", "done"];
+  const BOOL = ["border", "fill", "bold", "italic", "listed", "done"];
   const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
   const hex = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
   const out = [];
@@ -1140,6 +1161,7 @@ function render(only) {
         d.className = "fb-text it";
         d.dataset.id = it.id;
         d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color + fontStyleCss(it) +
+          (it.fill ? ";background:" + tint(it.color) : "") +
           (it.border ? ";outline:" + it.width + "px solid " + it.color + ";outline-offset:-" + (it.width / 2) + "px" : "");
         d.textContent = it.text;
         pe.html.appendChild(d);
@@ -1358,19 +1380,25 @@ function select(id) {
 const PREF_KEY = "pdfmemo.prefs";
 S.ink = { color: S.color, width: S.width };
 S.hlp = { color: "#FFE14D", width: 14 };
+S.hlMark = "#FFE14D";                       // 글자를 드래그하여 넣는 형광 표시의 색
+S.custom = [null, null, null, null, null, null];
+S.customOpen = false;
 try {
   const p = JSON.parse(localStorage.getItem(PREF_KEY) || "null");
   if (p) {
-    if (p.ink && COLORS.indexOf(p.ink.color) >= 0) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
-    if (p.hlp && COLORS.indexOf(p.hlp.color) >= 0) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
+    if (p.ink && isHex(p.ink.color)) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
+    if (p.hlp && isHex(p.hlp.color)) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
     if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
-    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border;
+    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border; S.fill = !!p.fill;
+    if (isHex(p.hlMark)) S.hlMark = p.hlMark;
+    if (Array.isArray(p.custom)) S.custom = S.custom.map((x, i) => isHex(p.custom[i]) ? p.custom[i].toUpperCase() : null);
+    S.customOpen = !!p.customOpen;
     S.color = S.ink.color; S.width = S.ink.width;
   }
 } catch (e) {}
 function savePrefs() {
   if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border })); } catch (e) {}
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border, fill: !!S.fill, hlMark: S.hlMark, custom: S.custom, customOpen: !!S.customOpen })); } catch (e) {}
 }
 function setTool(t) {
   if (editingId) endEdit();
@@ -1401,9 +1429,66 @@ function shownProps() {
     bold: hasSize ? !!it.bold : !!S.bold,
     italic: hasSize ? !!it.italic : !!S.italic,
     border: boxSel().length ? boxSel().every(x => x.border) : !!S.border,
-    borderOn: boxSel().length > 0 || S.tool === "text" || S.tool === "image"
+    borderOn: boxSel().length > 0 || S.tool === "text" || S.tool === "image",
+    fill: textSel().length ? textSel().every(x => x.fill) : !!S.fill,
+    fillOn: textSel().length > 0 || S.tool === "text"
   };
 }
+/* 색 적용 — 입력 중인 항목, 또는 고른 항목에 칠하고, 새 기본값으로도 기억한다.
+   targets 를 주면(색 고르기 창을 연 동안 입력 칸이 닫히므로) 그 항목들에 칠한다. */
+function applyColor(c, targets) {
+  S.color = c;
+  const list = targets ? S.items.filter(x => targets.indexOf(x.id) >= 0) : null;
+  const hlHit = (list || selItems()).some(x => x.type === "mark" && x.kind === "hl");
+  if (hlHit) S.hlMark = c;                               // 형광 표시의 색을 바꾸면 다음 형광 표시에도 그 색을 쓴다
+  savePrefs();
+  if (!targets && liveEdit(it => { it.color = c; })) { paintProps(); return; }
+  const items = list || (S.sels.length ? selItems() : []);
+  if (items.length) mutate(() => { items.forEach(it => { it.color = c; }); });
+  paintProps();
+}
+/* 사용자 지정 색 — 빈 칸을 누르면 색을 골라 채우고, 채운 칸은 누르면 적용 ·
+   두 번 누르면 다른 색으로 바꾸고 · 오른쪽 클릭하면 비운다 */
+let pickSlot = -1, pickTargets = null;
+function paintCustom() {
+  const box = $("#swCustom");
+  box.hidden = !S.customOpen;
+  $("#swMore").classList.toggle("open", !!S.customOpen);
+  $("#swMore").title = S.customOpen ? "사용자 지정 색 접기" : "사용자 지정 색";
+  box.innerHTML = "";
+  S.custom.forEach((c, i) => {
+    const b = document.createElement("button");
+    b.addEventListener("mousedown", e => e.preventDefault());
+    if (c) {
+      b.className = "sw"; b.dataset.c = c; b.style.background = c;
+      b.title = c + " — 두 번 클릭: 색 바꾸기 · 오른쪽 클릭: 비우기";
+      b.onclick = () => applyColor(c);
+      b.ondblclick = () => openPick(i);
+      b.oncontextmenu = e => { e.preventDefault(); S.custom[i] = null; savePrefs(); paintCustom(); paintProps(); };
+    } else {
+      b.className = "sw empty"; b.title = "색 추가";
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+      b.onclick = () => openPick(i);
+    }
+    box.appendChild(b);
+  });
+}
+function openPick(i) {
+  pickSlot = i;
+  pickTargets = (editingId || markEditId) ? [editingId || markEditId] : S.sels.slice();
+  const inp = $("#swPick");
+  inp.value = S.custom[i] || S.color || "#E03E3E";
+  inp.click();
+}
+$("#swPick").addEventListener("change", () => {
+  const c = $("#swPick").value.toUpperCase();
+  if (pickSlot < 0 || !isHex(c)) return;
+  S.custom[pickSlot] = c; pickSlot = -1;
+  paintCustom();
+  applyColor(c, pickTargets || []);
+  pickTargets = null;
+});
+
 /* 테두리를 적용할 수 있는 항목 — 입력 중인 글상자, 또는 고른 항목이 모두 글상자 · 이미지일 때 */
 function boxSel() {
   const ed = editingId && S.items.find(x => x.id === editingId);
@@ -1411,9 +1496,16 @@ function boxSel() {
   const list = selItems();
   return list.length && list.every(x => x.type === "text" || x.type === "image") ? list : [];
 }
+/* 배경을 적용할 수 있는 항목 — 입력 중인 글상자, 또는 고른 항목이 모두 글상자일 때 */
+function textSel() {
+  const ed = editingId && S.items.find(x => x.id === editingId);
+  if (ed) return [ed];
+  const list = selItems();
+  return list.length && list.every(x => x.type === "text") ? list : [];
+}
 function paintProps() {
   const v = shownProps();
-  $$("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.c === v.color));
+  $$("#swatches .sw, #swCustom .sw").forEach(b => b.classList.toggle("on", !!b.dataset.c && b.dataset.c === v.color));
   $("#curColor").style.background = v.color;
   /* 입력하고 있는 칸은 건드리지 않는다 */
   if (document.activeElement !== $("#vWidth")) $("#vWidth").value = v.width;
@@ -1422,6 +1514,9 @@ function paintProps() {
   $("#btnItalic").classList.toggle("on", v.italic);
   $("#btnBorder").classList.toggle("on", v.borderOn && v.border);
   $("#btnBorder").disabled = !v.borderOn;
+  $("#btnFill").classList.toggle("on", v.fillOn && v.fill);
+  $("#btnFill").disabled = !v.fillOn;
+  $("#btnFill").style.setProperty("--fill-tint", tint(v.color));
 }
 (() => {
   const g = $("#toolGrid");
@@ -1437,14 +1532,17 @@ function paintProps() {
     const b = document.createElement("button");
     b.className = "sw"; b.dataset.c = c; b.style.background = c; b.title = c;
     b.addEventListener("mousedown", e => e.preventDefault());          // 입력 중인 글상자 · 수정 칸이 닫히지 않도록
-    b.onclick = () => {
-      S.color = c; savePrefs();
-      if (liveEdit(it => { it.color = c; })) { paintProps(); return; }
-      if (S.sels.length) mutate(() => { selItems().forEach(it => { it.color = c; }); });
-      paintProps();
-    };
+    b.onclick = () => applyColor(c);
     sw.appendChild(b);
   });
+  /* 더보기 — 누르면 아래에 사용자 지정 색 칸 6개를 펼친다 */
+  const more = document.createElement("button");
+  more.className = "sw more"; more.id = "swMore"; more.title = "사용자 지정 색";
+  more.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  more.addEventListener("mousedown", e => e.preventDefault());
+  more.onclick = () => { S.customOpen = !S.customOpen; savePrefs(); paintCustom(); };
+  sw.appendChild(more);
+  paintCustom();
   $$(".num button").forEach(b => {
     b.addEventListener("mousedown", e => e.preventDefault());
     b.onclick = () => {
@@ -1490,6 +1588,16 @@ $("#btnBorder").onclick = () => {
   if (editingId && liveEdit(it => setBorder(it, v))) { paintProps(); return; }
   const list = boxSel();
   if (list.length) mutate(() => list.forEach(x => setBorder(x, v)));
+  paintProps();
+};
+$("#btnFill").addEventListener("mousedown", e => e.preventDefault());
+$("#btnFill").onclick = () => {
+  const v = !shownProps().fill;
+  S.fill = v; savePrefs();
+  const set = x => { if (v) x.fill = true; else delete x.fill; };
+  if (editingId && liveEdit(set)) { paintProps(); return; }
+  const list = textSel();
+  if (list.length) mutate(() => list.forEach(set));
   paintProps();
 };
 ["#btnBold", "#btnItalic"].forEach((q, n) => {
@@ -1549,6 +1657,11 @@ function liveEdit(fn) {
   const el = editingId ? document.querySelector('.fb-text.editing[data-id="' + id + '"]') : document.querySelector(".mk-edit");
   if (el) {
     el.style.color = it.color;
+    if (editingId) {
+      el.style.background = it.fill ? tint(it.color) : "";
+      el.style.outline = it.border ? it.width + "px solid " + it.color : "";
+      el.style.outlineOffset = it.border ? "-" + (it.width / 2) + "px" : "";
+    }
     el.style.fontSize = it.size + "px";
     el.style.fontWeight = it.bold ? "700" : "";
     el.style.fontStyle = it.italic ? "italic" : "";
@@ -1688,6 +1801,7 @@ $("#pages").addEventListener("pointerdown", e => {
     if (S.bold) it.bold = true;
     if (S.italic) it.italic = true;
     if (S.border) setBorder(it, true);
+    if (S.fill) it.fill = true;
     if (it.w < 60) { it.x = Math.max(0, S.pages[pi].w - 66); it.w = 60; }
     S.items.push(it);
     S.sel = it.id;
@@ -2000,6 +2114,7 @@ function showSelBar() {
   if (!info) return hideSelBar();
   selHold = info.pages;
   const bar = $("#selBar");
+  $('#selBar [data-k="hl"] i').style.background = S.hlMark;     // 다음 형광 표시에 쓸 색
   bar.classList.add("show");
   const w = bar.offsetWidth, h = bar.offsetHeight;
   bar.style.left = Math.max(8, Math.min(innerWidth - w - 8, info.last.right - w / 2)) + "px";
@@ -2007,7 +2122,7 @@ function showSelBar() {
 }
 function hideSelBar() { $("#selBar").classList.remove("show"); selHold = null; }
 function addMarks(kind, pages, src) {
-  const hlc = ["#FFE14D", "#7CE38B", "#DFAB01", "#D9730D"].indexOf(S.color) >= 0 ? S.color : "#FFE14D";
+  const hlc = S.hlMark || "#FFE14D";
   const inkc = (S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF") ? "#E03E3E" : S.color;
   const typed = kind === "fix" || kind === "ins", before = sig(), made = [];
   Object.keys(pages).map(Number).sort((a, b) => a - b).forEach((pi, n) => {
@@ -2165,15 +2280,19 @@ function copyItems(e, cut) {
 }
 document.addEventListener("copy", e => copyItems(e, false));
 document.addEventListener("cut", e => copyItems(e, true));
-function pasteItems() {
-  if (!clip || !pageEls.length) return;
-  /* 붙여 넣을 면 — 화면 한가운데를 지나는 면, 없으면 가장 많이 보이는 면 */
+/* 지금 보고 있는 면 — 화면 한가운데를 지나는 면, 없으면 가장 많이 보이는 면 */
+function viewPage() {
   const st = $("#stage").getBoundingClientRect(), mid = st.top + st.height / 2;
   let pi = pageEls.findIndex(pe => { const r = pe.el.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
   if (pi < 0) {
-    let best = -1;
+    let best = -1; pi = 0;
     pageEls.forEach((pe, i) => { const r = pe.el.getBoundingClientRect(), vis = Math.min(r.bottom, st.bottom) - Math.max(r.top, st.top); if (vis > best) { best = vis; pi = i; } });
   }
+  return pi;
+}
+function pasteItems() {
+  if (!clip || !pageEls.length) return;
+  const pi = viewPage();
   const same = pi === clip.page, pg = S.pages[pi];
   clip.n = same ? clip.n + 1 : 0;
   /* 같은 면이면 조금씩 비껴서, 다른 면이면 면 안의 상대 위치가 같은 자리에 */
@@ -2209,6 +2328,18 @@ document.addEventListener("keydown", e => {
   if (mod && L === "y") { e.preventDefault(); redo(); return; }
   if (mod && L === "s") { e.preventDefault(); saveWork(); return; }
   if (mod && (L === "b" || L === "i")) { e.preventDefault(); toggleStyle(L === "b" ? "bold" : "italic"); return; }
+  /* 모두 선택 — 고른 항목이 있는 면(없으면 보고 있는 면)의 항목을 모두 고른다 */
+  if (mod && L === "a") {
+    e.preventDefault();
+    if (!pageEls.length) return;
+    const cur = S.items.find(x => x.id === S.sel), pi = cur ? cur.page : viewPage();
+    const ids = S.items.filter(x => x.page === pi).map(x => x.id);
+    if (S.tool !== "select") setTool("select");
+    getSelection().removeAllRanges(); hideSelBar();
+    S.setSels(ids); render();
+    if (ids.length) toast(pi + 1 + "페이지의 항목 " + ids.length + "개를 선택하였습니다");
+    return;
+  }
   if (mod) return;
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeSel(); } return; }
   if (e.key === "Escape") { if (S.sel) { S.sel = null; render(); } else setTool("select"); return; }
@@ -2379,6 +2510,10 @@ async function exportPdf(withList) {
         else if (it.type === "pen") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it);
         else if (it.type === "hl") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it, { borderOpacity: 0.38, borderLineCap: LineCapStyle.Butt, blendMode: BlendMode.Multiply });
         else if (it.type === "text") {
+          if (it.fill) {
+            const bx = bbox(it), t = tintRgb(it.color);
+            fill([["M", bx.x, bx.y], ["L", bx.x + bx.w, bx.y], ["L", bx.x + bx.w, bx.y + bx.h], ["L", bx.x, bx.y + bx.h], ["Z"]], rgb(t[0] / 255, t[1] / 255, t[2] / 255));
+          }
           if (it.border) {
             const bx = bbox(it), hw = it.width / 2;
             stroke([["M", bx.x + hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + bx.h - hw], ["L", bx.x + hw, bx.y + bx.h - hw], ["Z"]], it, { borderLineCap: LineCapStyle.Butt });
