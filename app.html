@@ -1777,7 +1777,18 @@ $("#pages").addEventListener("pointerdown", e => {
   /* 수정 · 삽입 내용을 입력하던 중에 다른 곳을 누르면 — 입력한 내용으로 확정하고, 누른 것을 이어서 처리한다.
      (아래에서 누름의 기본 동작을 막으므로 입력 칸의 초점이 저절로 빠지지 않는다) */
   if (markEditId) { const m = document.querySelector(".mk-edit"); if (m) m.blur(); }
-  if (editingId) { endEdit(); if (S.tool === "text") return; }
+  /* 고른 항목의 크기 손잡이 — 어떤 도구를 쓰고 있든(연속 모드로 글상자 도구가 유지된 때 등) 크기 조절로 처리한다 */
+  const hd = e.target.closest(".hd");
+  if (editingId) { endEdit(); if (S.tool === "text" && !hd) return; }
+  if (hd && S.tool !== "select") {
+    const it = S.items.find(x => x.id === S.sel);
+    if (it) {
+      drag = { kind: "resize", h: hd.dataset.h, it: it, o: JSON.parse(JSON.stringify(it)), start: pos, pe: pe, before: sig() };
+      e.preventDefault();
+      pel.setPointerCapture(e.pointerId);
+      return;
+    }
+  }
 
   if (S.tool === "select") {
     const h = e.target.closest(".hd");
