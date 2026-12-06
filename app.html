@@ -311,7 +311,9 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <dl class="guide">
         <dt>교정</dt><dd>[선택] 도구로 글자를 끌어 선택한 뒤 형광·밑줄·삭제·수정·삽입 중 선택</dd>
         <dt>수정</dt><dd>글상자 또는 교정 내용을 두 번 클릭</dd>
+        <dt>이미지</dt><dd>[이미지] 도구로 파일 선택, 또는 <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
         <dt>목록</dt><dd>항목을 선택한 뒤 「확인 목록에 추가」</dd>
+        <dt>복사</dt><dd><kbd>Ctrl</kbd> + <kbd>C</kbd> · <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
         <dt>다중 선택</dt><dd><kbd>Ctrl</kbd>을 누른 채 항목 클릭</dd>
         <dt>삭제</dt><dd>항목을 선택한 뒤 <kbd>Delete</kbd></dd>
         <dt>검색</dt><dd><kbd>Ctrl</kbd> + <kbd>F</kbd></dd>
@@ -375,6 +377,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button id="findNext" title="다음 (Enter)">&#8595;</button>
   <button id="findClose" title="닫기 (Esc)">&#10005;</button>
 </div>
+<input type="file" id="imgPick" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
 <input type="file" id="filePick" accept=".pdf,.png,.jpg,.jpeg,.html,.htm,application/pdf,image/png,image/jpeg,text/html" hidden>
 <div id="ovl"><div id="dlg"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgBtns"></div></div></div>
 <div id="busy"><div class="spin"></div><div id="busyTxt"></div></div>
@@ -416,7 +419,8 @@ const TOOLS = [
   { v: "arrow", label: "화살표", key: "A", icon: '<path d="M5 19L19 5"/><path d="M11 5h8v8"/>' },
   { v: "pen", label: "펜", key: "P", icon: '<path d="M3 17c3 0 4-8 6.5-8S12 16 14 16s2.5-6 6-6"/>' },
   { v: "hl", label: "형광펜", key: "H", icon: '<path d="M15 4l5 5-9 9H6v-5z"/><path d="M4 21h16"/>' },
-  { v: "note", label: "의견", key: "N", icon: '<path d="M4 5h16v11H9l-5 4z"/>' }
+  { v: "note", label: "의견", key: "N", icon: '<path d="M4 5h16v11H9l-5 4z"/>' },
+  { v: "image", label: "이미지", key: "I", icon: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>' }
 ];
 const S = {
   pdf: null,          // 원본 PDF (Uint8Array)
@@ -834,7 +838,7 @@ function noteOrder() {
   return S.items.filter(inList).map(it => ({ it: it, p: badgePos(it) }))
     .sort((a, b) => (a.it.page - b.it.page) || (a.p[1] - b.p[1]) || (a.p[0] - b.p[0])).map(x => x.it);
 }
-const KIND = { text: "글상자", rect: "사각형", ellipse: "타원", line: "선", arrow: "화살표", pen: "펜", hl: "형광펜", note: "의견" };
+const KIND = { image: "이미지", text: "글상자", rect: "사각형", ellipse: "타원", line: "선", arrow: "화살표", pen: "펜", hl: "형광펜", note: "의견" };
 const MARKK = { hl: "형광 표시", under: "밑줄", del: "삭제", fix: "수정", ins: "삽입" };
 /* 번호 동그라미의 색 — 흰색 · 형광색처럼 흰 숫자가 안 보이는 색은 진하게 바꾼다 */
 const badgeColor = it => it.done ? "#A3A29E" : (["#FFFFFF", "#FFE14D", "#7CE38B", "#DFAB01"].indexOf(it.color) >= 0 || (it.type === "mark" && it.kind === "hl")) ? "#D9730D" : it.color;
@@ -866,6 +870,8 @@ function bbox(it) {
   }
   return { x: it.x, y: it.y, w: it.w, h: it.h };
 }
+/* 한 면의 항목 — 이미지는 늘 맨 아래에 깔린다 (다른 표시가 그 위에 보이도록) */
+const pageItems = pi => S.items.filter(x => x.page === pi).sort((a, b) => (a.type === "image" ? 0 : 1) - (b.type === "image" ? 0 : 1));
 const MARK_W = 1.3, MARK_MID = 0.55;      // 교정 표시의 선 굵기, 삭제선이 지나는 높이
 let editingId = null, markEditId = null;
 function render() {
@@ -874,7 +880,15 @@ function render() {
     pe.svg.innerHTML = "";
     /* 고치고 있는 글상자는 지우지 않는다 — 커서가 날아가지 않도록 */
     $$(".fb-text, .fb-note, .fb-badge", pe.html).forEach(n => { if (n.dataset.id !== editingId || n.classList.contains("fb-badge")) n.remove(); });
-    S.items.filter(x => x.page === pi).forEach(it => {
+    pageItems(pi).forEach(it => {
+      if (it.type === "image") {
+        const g = el("g", { "class": "it" + (S.sels.indexOf(it.id) >= 0 ? " sel" : ""), "data-id": it.id });
+        const im = el("image", { x: it.x, y: it.y, width: it.w, height: it.h, preserveAspectRatio: "none" });
+        im.setAttribute("href", it.src);
+        g.appendChild(im);
+        pe.svg.appendChild(g);
+        return;
+      }
       if (it.type === "text") {
         if (it.id === editingId) return;
         const d = document.createElement("div");
@@ -994,7 +1008,7 @@ function paintSel() {
   } else if (it.type !== "note") {
     const b = bbox(it);
     g.appendChild(el("rect", { "class": "sel-box", x: b.x - pad, y: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2 }));
-    if (it.type === "rect" || it.type === "ellipse") {
+    if (it.type === "rect" || it.type === "ellipse" || it.type === "image") {
       hd(b.x, b.y, "nw"); hd(b.x + b.w, b.y, "ne"); hd(b.x, b.y + b.h, "sw"); hd(b.x + b.w, b.y + b.h, "se");
     } else if (it.type === "text") {
       hd(b.x, b.y + b.h / 2, "w"); hd(b.x + b.w, b.y + b.h / 2, "e");
@@ -1116,7 +1130,7 @@ function paintProps() {
     const b = document.createElement("button");
     b.className = "tool"; b.dataset.v = t.v; b.title = t.label + " (" + t.key + ")";
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + t.icon + "</svg>" + '<span class="lb">' + t.label + '</span><span class="key">' + t.key + "</span>";
-    b.onclick = () => setTool(t.v);
+    b.onclick = () => t.v === "image" ? pickImage() : setTool(t.v);
     g.appendChild(b);
   });
   const sw = $("#swatches");
@@ -1158,6 +1172,7 @@ function liveEdit(fn) {
   const it = id && S.items.find(x => x.id === id);
   if (!it) return false;
   fn(it);
+  render();      // 삭제선 · 끼움표처럼 입력 칸 밖에 그려진 부분도 함께 바꾼다 (입력 칸은 다시 그리지 않으므로 그대로 남는다)
   const el = editingId ? document.querySelector('.fb-text.editing[data-id="' + id + '"]') : document.querySelector(".mk-edit");
   if (el) {
     el.style.color = it.color;
@@ -1346,7 +1361,14 @@ $("#pages").addEventListener("pointermove", e => {
     else if (h === "e") { it.w = Math.max(40, p[0] - o.x); }
     else {
       const fx = h.indexOf("w") >= 0 ? o.x + o.w : o.x, fy = h.indexOf("n") >= 0 ? o.y + o.h : o.y;
-      it.x = Math.min(fx, p[0]); it.y = Math.min(fy, p[1]); it.w = Math.abs(p[0] - fx); it.h = Math.abs(p[1] - fy);
+      if (it.type === "image" && !e.shiftKey) {
+        const ratio = o.w / o.h, w = Math.max(12, Math.abs(p[0] - fx), Math.abs(p[1] - fy) * ratio), hh = w / ratio;
+        it.w = w; it.h = hh;
+        it.x = h.indexOf("w") >= 0 ? fx - w : fx;
+        it.y = h.indexOf("n") >= 0 ? fy - hh : fy;
+      } else {
+        it.x = Math.min(fx, p[0]); it.y = Math.min(fy, p[1]); it.w = Math.abs(p[0] - fx); it.h = Math.abs(p[1] - fy);
+      }
     }
   }
   render();
@@ -1561,6 +1583,156 @@ document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") s
 document.addEventListener("selectionchange", () => { if (getSelection().isCollapsed) hideSelBar(); });
 $("#stage").addEventListener("scroll", () => { hideSelBar(); placeItBar(); });
 
+/* ============================================================
+   이미지 넣기 — 「이미지」 도구로 PC 의 사진을 고르거나, Ctrl+V 로 클립보드의 그림을 붙여 넣는다.
+   ------------------------------------------------------------
+   큰 사진은 긴 변 2000px 로 줄이고, 투명한 부분이 없으면 JPEG 로 바꾸어
+   작업 파일과 PDF 가 지나치게 커지지 않게 한다.
+   ============================================================ */
+function pickImage() {
+  if (!S.pdf) return;
+  if (editingId) endEdit();
+  setTool("select");
+  $("#imgPick").click();
+}
+$("#imgPick").onchange = e => { const f = e.target.files[0]; e.target.value = ""; e.target.blur(); if (f) insertImage(f); };    // 고르기 창의 초점이 남으면 단축키가 먹히지 않는다
+function loadImg(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("그림을 읽지 못하였습니다")); im.src = src; });
+}
+async function prepImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await loadImg(url);
+    const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight));
+    const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext("2d");
+    cx.drawImage(im, 0, 0, w, h);
+    /* 투명한 부분이 있으면 PNG, 없으면 JPEG */
+    let alpha = false;
+    if (file.type !== "image/jpeg") {
+      const d = cx.getImageData(0, 0, w, h).data;
+      for (let i = 3; i < d.length; i += 16) if (d[i] < 250) { alpha = true; break; }
+    }
+    let src;
+    if (alpha) src = cv.toDataURL("image/png");
+    else {
+      const flat = document.createElement("canvas");
+      flat.width = w; flat.height = h;
+      const fc = flat.getContext("2d");
+      fc.fillStyle = "#fff"; fc.fillRect(0, 0, w, h); fc.drawImage(cv, 0, 0);
+      src = flat.toDataURL("image/jpeg", 0.88);
+    }
+    return { src: src, w: im.naturalWidth, h: im.naturalHeight };
+  } finally { URL.revokeObjectURL(url); }
+}
+/* 지금 화면 가운데에 가장 많이 보이는 면의 가운데에 넣는다 */
+async function insertImage(file) {
+  if (!S.pdf || !pageEls.length) return;
+  try {
+    busy(true, "그림을 넣는 중…");
+    const img = await prepImage(file);
+    const st = $("#stage").getBoundingClientRect(), cy = st.top + st.height / 2;
+    let pi = 0, best = -1;
+    pageEls.forEach((pe, i) => {
+      const r = pe.el.getBoundingClientRect(), vis = Math.min(r.bottom, st.bottom) - Math.max(r.top, st.top);
+      if (vis > best) { best = vis; pi = i; }
+    });
+    const pe = pageEls[pi], r = pe.el.getBoundingClientRect(), pg = S.pages[pi];
+    /* 처음 크기: 원래 크기(96dpi 기준)에서, 면 너비의 45% 를 넘지 않게 */
+    let w = img.w * 0.75, h = img.h * 0.75;
+    const k = Math.min(1, pg.w * 0.45 / w, pg.h * 0.45 / h);
+    w *= k; h *= k;
+    const vy = Math.min(Math.max((cy - r.top) / S.zoom, h / 2 + 6), pg.h - h / 2 - 6);
+    /* 같은 자리에 이미 그림이 있으면 조금씩 비껴 놓는다 — 겹쳐서 하나처럼 보이지 않도록 */
+    let x = (pg.w - w) / 2, y = vy - h / 2;
+    for (let n = 0; n < 12 && S.items.some(o => o.type === "image" && o.page === pi && Math.abs(o.x - x) < 4 && Math.abs(o.y - y) < 4); n++) { x += 18; y += 18; }
+    x = Math.min(x, pg.w - w - 4); y = Math.min(y, pg.h - h - 4);
+    let it;
+    mutate(() => {
+      it = { id: newId(), type: "image", page: pi, x: x, y: y, w: w, h: h, src: img.src };
+      S.items.push(it);
+      S.sel = it.id;
+    });
+    toast("이미지를 넣었습니다. 끌어서 옮기고, 모서리를 끌어 크기를 조절합니다.");
+  } catch (e) {
+    console.error(e);
+    toast("이미지를 넣지 못하였습니다: " + (e && e.message || e), "err", 5000);
+  } finally { busy(false); }
+}
+/* Ctrl+V — 입력 칸에 쓰는 중이 아닐 때, 클립보드에 그림이 있으면 넣는다 */
+document.addEventListener("paste", e => {
+  if (!S.pdf || document.body.classList.contains("start") || $("#ovl").classList.contains("show")) return;
+  const t = e.target, tag = (t.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || t.isContentEditable) return;
+  const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+  const f = items.filter(x => x.kind === "file" && /^image\//.test(x.type)).map(x => x.getAsFile())[0];
+  if (f) { e.preventDefault(); insertImage(f); return; }
+  /* 이 화면에서 복사한 항목 — 그 뒤로 다른 것을 복사하지 않았을 때만 붙여 넣는다 */
+  const txt = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
+  if (clip && txt === clip.mark) { e.preventDefault(); pasteItems(); }
+});
+
+/* ============================================================
+   항목 복사 · 잘라내기 · 붙여 넣기 (Ctrl+C · Ctrl+X · Ctrl+V)
+   ------------------------------------------------------------
+   운영체제 클립보드에는 글상자 · 의견 · 수정 내용의 글자를 넣어 두므로, 다른 프로그램에 붙여 넣으면 그 글자가 들어간다.
+   다른 면에 붙여 넣으면 면 안에서의 상대 위치가 같은 자리에 들어간다(면 크기가 달라도 비율로 맞춘다).
+   ============================================================ */
+let clip = null;
+function copyItems(e, cut) {
+  if (!S.pdf || document.body.classList.contains("start") || $("#ovl").classList.contains("show")) return;
+  const t = e.target, tag = (t.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || t.isContentEditable) return;
+  if (!getSelection().isCollapsed) return;                    // 문서 글자를 선택해 둔 때에는 글자 복사
+  const ok = selItems();
+  if (!ok.length) return;
+  e.preventDefault();
+  const words = ok.map(x => x.text || x.memo || "").filter(Boolean).join("\n");
+  const mark = words || "[PDF 메모] 항목 " + ok.length + "개";
+  e.clipboardData.setData("text/plain", mark);
+  const sp = S.pages[ok[0].page];
+  clip = { mark: mark, items: JSON.parse(JSON.stringify(ok)), page: ok[0].page, pw: sp.w, ph: sp.h, n: cut ? -1 : 0 };     // 잘라낸 것은 처음에 제자리로
+  if (cut) mutate(() => { S.items = S.items.filter(x => ok.indexOf(x) < 0); S.sel = null; });
+  else toast(ok.length + "개 항목을 복사하였습니다.");
+}
+document.addEventListener("copy", e => copyItems(e, false));
+document.addEventListener("cut", e => copyItems(e, true));
+function pasteItems() {
+  if (!clip || !pageEls.length) return;
+  /* 붙여 넣을 면 — 화면 한가운데를 지나는 면, 없으면 가장 많이 보이는 면 */
+  const st = $("#stage").getBoundingClientRect(), mid = st.top + st.height / 2;
+  let pi = pageEls.findIndex(pe => { const r = pe.el.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; });
+  if (pi < 0) {
+    let best = -1;
+    pageEls.forEach((pe, i) => { const r = pe.el.getBoundingClientRect(), vis = Math.min(r.bottom, st.bottom) - Math.max(r.top, st.top); if (vis > best) { best = vis; pi = i; } });
+  }
+  const same = pi === clip.page, pg = S.pages[pi];
+  clip.n = same ? clip.n + 1 : 0;
+  /* 같은 면이면 조금씩 비껴서, 다른 면이면 면 안의 상대 위치가 같은 자리에 */
+  let dx = 16 * clip.n, dy = 16 * clip.n;
+  if (!same) {
+    const bs = clip.items.map(bbox), x0 = Math.min.apply(null, bs.map(b => b.x)), y0 = Math.min.apply(null, bs.map(b => b.y));
+    dx = x0 / clip.pw * pg.w - x0; dy = y0 / clip.ph * pg.h - y0;
+  }
+  const ids = [];
+  mutate(() => {
+    clip.items.forEach(src => {
+      const it = JSON.parse(JSON.stringify(src));
+      it.id = newId(); it.page = pi; delete it.done;
+      shiftItem(it, JSON.parse(JSON.stringify(it)), dx, dy);
+      /* 면 밖으로 나가지 않게 */
+      const b = bbox(it), ox = Math.min(0, pg.w - 4 - (b.x + b.w)), oy = Math.min(0, pg.h - 4 - (b.y + b.h));
+      if (ox || oy) shiftItem(it, JSON.parse(JSON.stringify(it)), ox, oy);
+      S.items.push(it);
+      ids.push(it.id);
+    });
+    S.setSels(ids);
+  });
+  if (!same) { clip.page = pi; clip.pw = pg.w; clip.ph = pg.h; clip.items = clip.items.map(x => { const c = JSON.parse(JSON.stringify(x)); c.page = pi; shiftItem(c, JSON.parse(JSON.stringify(c)), dx, dy); return c; }); }
+}
+
 /* ---------- 단축키 ---------- */
 document.addEventListener("keydown", e => {
   if ($("#ovl").classList.contains("show") || document.body.classList.contains("start")) return;
@@ -1583,7 +1755,7 @@ document.addEventListener("keydown", e => {
     return;
   }
   const t = TOOLS.find(x => x.key.toLowerCase() === e.key.toLowerCase());
-  if (t) setTool(t.v);
+  if (t) { if (t.v === "image") pickImage(); else setTool(t.v); }
 });
 $("#stage").addEventListener("wheel", e => {
   if (!e.ctrlKey && !e.metaKey) return;
@@ -1683,6 +1855,19 @@ async function exportPdf(withList) {
     const helv = await doc.embedFont(StandardFonts.HelveticaBold);
     const col = hex => { const m = /^#(..)(..)(..)$/.exec(hex) || [0, "E0", "3E", "3E"]; return rgb(parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255); };
 
+    /* 이미지 — 같은 그림은 한 번만 넣는다. PNG · JPEG 가 아닌 것은 PNG 로 바꾸어 넣는다. */
+    const embedded = {};
+    for (const it of S.items.filter(x => x.type === "image")) {
+      if (embedded[it.src]) continue;
+      let src = it.src;
+      if (!/^data:image\/(png|jpeg);/.test(src)) {
+        const im = await loadImg(src), cv = document.createElement("canvas");
+        cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext("2d").drawImage(im, 0, 0);
+        src = cv.toDataURL("image/png");
+      }
+      const bytes = b64ToBytes(src.slice(src.indexOf(",") + 1));
+      embedded[it.src] = /^data:image\/jpeg/.test(src) ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+    }
     doc.getPages().forEach((pg, pi) => {
       const vp = vps[pi] && vps[pi].vp;
       if (!vp) return;
@@ -1702,8 +1887,13 @@ async function exportPdf(withList) {
         ["C", cx + rx, cy + ry * K, cx + rx * K, cy + ry, cx, cy + ry], ["C", cx - rx * K, cy + ry, cx - rx, cy + ry * K, cx - rx, cy],
         ["C", cx - rx, cy - ry * K, cx - rx * K, cy - ry, cx, cy - ry], ["C", cx + rx * K, cy - ry, cx + rx, cy - ry * K, cx + rx, cy], ["Z"]];
 
-      S.items.filter(x => x.page === pi).forEach(it => {
-        if (it.type === "rect") stroke([["M", it.x, it.y], ["L", it.x + it.w, it.y], ["L", it.x + it.w, it.y + it.h], ["L", it.x, it.y + it.h], ["Z"]], it);
+      pageItems(pi).forEach(it => {
+        if (it.type === "image") {
+          /* 화면의 왼쪽 아래 모서리를 기준으로, 면이 돌려진 만큼 함께 돌려 그린다 (글자와 같은 방식) */
+          const q = P(it.x, it.y + it.h);
+          pg.drawImage(embedded[it.src], { x: q[0], y: q[1], width: it.w, height: it.h, rotate: degrees(rot) });
+        }
+        else if (it.type === "rect") stroke([["M", it.x, it.y], ["L", it.x + it.w, it.y], ["L", it.x + it.w, it.y + it.h], ["L", it.x, it.y + it.h], ["Z"]], it);
         else if (it.type === "ellipse") stroke(oval(it.x + it.w / 2, it.y + it.h / 2, it.w / 2, it.h / 2), it);
         else if (it.type === "line") stroke([["M", it.x1, it.y1], ["L", it.x2, it.y2]], it);
         else if (it.type === "arrow") {
