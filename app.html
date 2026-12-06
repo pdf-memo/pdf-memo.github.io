@@ -93,6 +93,11 @@ body.start #top, body.start #main { display: none; }
 .num button:hover { background: var(--bg-hover); }
 .num input { width: 34px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: transparent; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; outline: none; }
 .num input:hover { background: var(--bg-hover); }
+.seg { display: inline-flex; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; overflow: hidden; }
+.seg button { width: 41px; height: 28px; border: 0; background: transparent; cursor: pointer; font-size: 14px; color: var(--text); }
+.seg button + button { border-left: 1px solid var(--border-soft); }
+.seg button:hover { background: var(--bg-hover); }
+.seg button.on { background: var(--accent-bg); color: var(--accent-hover); }
 .num input:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--accent); }
 .num-row + .num-row { margin-top: 6px; }
 #btnDel { width: 100%; margin-top: 16px; color: var(--danger); }
@@ -314,6 +319,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <div class="t-cap">굵기와 크기</div>
       <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><input id="vWidth" type="text" inputmode="numeric" value="2" title="선 굵기 (1~40) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="width" data-d="1">&#43;</button></span></div>
       <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><input id="vSize" type="text" inputmode="numeric" value="14" title="글자 크기 (8~72) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="size" data-d="1">&#43;</button></span></div>
+      <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button></span></div>
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
       <dl class="guide">
@@ -403,7 +409,8 @@ const CDN = {
   pdfWorker: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",
   pdfLib: "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
   fontkit: "https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js",
-  font: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Regular.ttf"
+  font: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Regular.ttf",
+  fontBold: "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Bold.ttf"
 };
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -411,7 +418,8 @@ const SVGNS = "http://www.w3.org/2000/svg";
 /* 화면과 PDF 의 글자 너비가 같도록 같은 글꼴을 화면에도 쓴다 */
 (() => {
   const st = document.createElement("style");
-  st.textContent = "@font-face{font-family:'FbFont';font-display:swap;src:url('" + CDN.font + "') format('truetype');}";
+  st.textContent = "@font-face{font-family:'FbFont';font-display:swap;font-weight:400;src:url('" + CDN.font + "') format('truetype');}" +
+    "@font-face{font-family:'FbFont';font-display:swap;font-weight:700;src:url('" + CDN.fontBold + "') format('truetype');}";
   document.head.appendChild(st);
 })();
 
@@ -525,11 +533,12 @@ async function ensureLibs() {
   if (!window.PDFLib) await loadScript(CDN.pdfLib);
   if (!window.fontkit) await loadScript(CDN.fontkit);
 }
-let fontBytesP = null;
-function fontBytes() {
-  if (!fontBytesP) fontBytesP = fetch(CDN.font).then(r => { if (!r.ok) throw new Error("글꼴을 내려받지 못하였습니다"); return r.arrayBuffer(); })
-    .then(b => new Uint8Array(b)).catch(e => { fontBytesP = null; throw e; });
-  return fontBytesP;
+const fontBytesP = {};
+function fontBytes(bold) {
+  const k = bold ? "fontBold" : "font";
+  if (!fontBytesP[k]) fontBytesP[k] = fetch(CDN[k]).then(r => { if (!r.ok) throw new Error("글꼴을 내려받지 못하였습니다"); return r.arrayBuffer(); })
+    .then(b => new Uint8Array(b)).catch(e => { delete fontBytesP[k]; throw e; });
+  return fontBytesP[k];
 }
 
 /* ---------- 되돌리기 ---------- */
@@ -966,6 +975,8 @@ function bbox(it) {
   }
   return { x: it.x, y: it.y, w: it.w, h: it.h };
 }
+/* 굵게 · 기울임 */
+const fontStyleCss = it => (it.bold ? ";font-weight:700" : "") + (it.italic ? ";font-style:italic" : "");
 /* 한 면의 항목 — 이미지는 늘 맨 아래에 깔린다 (다른 표시가 그 위에 보이도록) */
 const pageItems = pi => S.items.filter(x => x.page === pi).sort((a, b) => (a.type === "image" ? 0 : 1) - (b.type === "image" ? 0 : 1));
 const MARK_W = 1.3, MARK_MID = 0.55;      // 교정 표시의 선 굵기, 삭제선이 지나는 높이
@@ -991,7 +1002,7 @@ function render() {
         const d = document.createElement("div");
         d.className = "fb-text it";
         d.dataset.id = it.id;
-        d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color +
+        d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color + fontStyleCss(it) +
           (it.border ? ";outline:" + it.width + "px solid " + it.color + ";outline-offset:-" + (it.width / 2) + "px" : "");
         d.textContent = it.text;
         pe.html.appendChild(d);
@@ -1022,12 +1033,14 @@ function render() {
         }
         if (it.text && it.id !== markEditId) {
           /* 글자 뒤에 바탕을 깐다 — 문서의 글자와 겹쳐도 읽히도록 */
-          const L = markLayout(it, screenMeasure(it.size));
+          const L = markLayout(it, screenMeasure(it.size, it.bold, it.italic));
           const bx = Math.min.apply(null, L.map(l => l.x)) - 2, bw = Math.max.apply(null, L.map(l => l.x + l.w)) - bx + 2;
           const by = L[0].y - it.size * 0.95, bh = L[L.length - 1].y + it.size * 0.25 - by;
           g.appendChild(el("rect", { "class": "mk-bg", x: bx, y: by, width: bw, height: bh, rx: 1.5 }));
           L.forEach(l => {
             const t = el("text", { "class": "mk-text", x: l.x, y: l.y, "font-size": it.size, fill: it.color });
+            if (it.bold) t.setAttribute("font-weight", 700);
+            if (it.italic) t.setAttribute("font-style", "italic");
             t.textContent = l.text;
             g.appendChild(t);
           });
@@ -1213,12 +1226,13 @@ try {
     if (p.ink && COLORS.indexOf(p.ink.color) >= 0) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
     if (p.hlp && COLORS.indexOf(p.hlp.color) >= 0) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
     if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
+    S.bold = !!p.bold; S.italic = !!p.italic;
     S.color = S.ink.color; S.width = S.ink.width;
   }
 } catch (e) {}
 function savePrefs() {
   if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size })); } catch (e) {}
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic })); } catch (e) {}
 }
 function setTool(t) {
   if (editingId) endEdit();
@@ -1245,7 +1259,9 @@ function shownProps() {
   return {
     color: ed ? ed.color : S.color,
     width: it && it.width ? it.width : S.width,
-    size: hasSize ? it.size : S.size
+    size: hasSize ? it.size : S.size,
+    bold: hasSize ? !!it.bold : !!S.bold,
+    italic: hasSize ? !!it.italic : !!S.italic
   };
 }
 function paintProps() {
@@ -1255,6 +1271,8 @@ function paintProps() {
   /* 입력하고 있는 칸은 건드리지 않는다 */
   if (document.activeElement !== $("#vWidth")) $("#vWidth").value = v.width;
   if (document.activeElement !== $("#vSize")) $("#vSize").value = v.size;
+  $("#btnBold").classList.toggle("on", v.bold);
+  $("#btnItalic").classList.toggle("on", v.italic);
 }
 (() => {
   const g = $("#toolGrid");
@@ -1299,6 +1317,21 @@ function paintProps() {
     };
   });
 })();
+
+/* 굵게 · 기울임 — 글상자 · 수정 · 삽입 내용 전체에 건다 (일부 글자만 바꾸지는 않는다).
+   입력 중이면 그 항목, 골라 둔 항목이 있으면 그 항목들에 적용하고, 새 기본값으로도 기억한다. */
+function toggleStyle(k) {
+  const v = !shownProps()[k];
+  S[k] = v; savePrefs();
+  if (liveEdit(it => { if (v) it[k] = true; else delete it[k]; })) { paintProps(); return; }
+  const list = selItems().filter(x => x.type === "text" || x.type === "mark");
+  if (list.length) mutate(() => list.forEach(it => { if (v) it[k] = true; else delete it[k]; }));
+  paintProps();
+}
+["#btnBold", "#btnItalic"].forEach((q, n) => {
+  $(q).addEventListener("mousedown", e => e.preventDefault());          // 입력 중인 글상자 · 수정 칸이 닫히지 않도록
+  $(q).onclick = () => toggleStyle(n ? "italic" : "bold");
+});
 
 /* 선 굵기 · 글자 크기를 숫자로 직접 입력 — Enter 또는 칸을 벗어나면 적용, Esc 는 취소, ↑↓ 는 한 칸씩.
    칸을 누르는 순간 글상자 · 수정 칸의 입력이 끝나므로, 그때 고르고 있던(입력 중이던) 항목을 기억해 두었다가 적용한다. */
@@ -1353,6 +1386,8 @@ function liveEdit(fn) {
   if (el) {
     el.style.color = it.color;
     el.style.fontSize = it.size + "px";
+    el.style.fontWeight = it.bold ? "700" : "";
+    el.style.fontStyle = it.italic ? "italic" : "";
     if (el._refit) el._refit();
     el.focus();
   }
@@ -1382,7 +1417,11 @@ function startEdit(id) {
   d.onkeydown = e => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키는 건드리지 않는다
-    if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) { e.preventDefault(); return; }      // 글상자는 꾸밈 없는 글만 받는다
+    if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) {          // 일부만 굵게 하는 브라우저 기본 동작 대신, 글상자 전체에 건다
+      e.preventDefault();
+      if (/b/i.test(e.key)) toggleStyle("bold"); else if (/i/i.test(e.key)) toggleStyle("italic");
+      return;
+    }
     /* Enter 는 입력 완료, Shift+Enter · Ctrl+Enter 는 줄 바꿈 (수정 · 삽입 내용과 같은 규칙) */
     if (e.key === "Escape") { e.preventDefault(); d.blur(); }
     else if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) { e.preventDefault(); document.execCommand("insertLineBreak"); }
@@ -1482,6 +1521,8 @@ $("#pages").addEventListener("pointerdown", e => {
     if (old) { S.sel = old.id; render(); startEdit(old.id); return; }
     const before = sig();
     const it = { id: newId(), type: "text", page: pi, x: pos[0], y: pos[1] - S.size * 0.7, w: Math.min(220, S.pages[pi].w - pos[0] - 6), text: "", size: S.size, color: S.color };
+    if (S.bold) it.bold = true;
+    if (S.italic) it.italic = true;
     if (it.w < 60) { it.x = Math.max(0, S.pages[pi].w - 66); it.w = 60; }
     S.items.push(it);
     S.sel = it.id;
@@ -1630,9 +1671,9 @@ function markLayout(it, measure) {
   return lines.map((t, k) => ({ text: t, x: ins ? x0 + (blockW - lw[k]) / 2 : x0, y: last - (lines.length - 1 - k) * lh, w: lw[k] }));
 }
 let measureFontReady = null;
-function screenMeasure(size) {
+function screenMeasure(size, bold, italic) {
   const ctx = measureCtx;
-  ctx.font = size + 'px "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif';
+  ctx.font = (italic ? "italic " : "") + (bold ? "700 " : "") + size + 'px "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif';
   return str => ctx.measureText(str).width;
 }
 const hasMarkText = it => !!it && it.type === "mark" && (it.kind === "fix" || it.kind === "ins");
@@ -1650,7 +1691,7 @@ function editMark(it, fresh, before) {
   inp.placeholder = (ins ? "삽입할 내용" : "수정할 내용") + " (줄 바꿈: Shift+Enter)";
   /* 표시될 자리와 같은 너비 · 같은 줄 나눔으로 보이게 — 아래 끝을 고친 글자 바로 위에 맞추고 위로 자란다 */
   const fit = () => {
-    const meas = screenMeasure(it.size), probe = Object.assign({}, it, { text: inp.value || inp.placeholder });
+    const meas = screenMeasure(it.size, it.bold, it.italic), probe = Object.assign({}, it, { text: inp.value || inp.placeholder });
     const L = markLayout(probe, meas);
     const left = Math.min.apply(null, L.map(l => l.x)), right = Math.max.apply(null, L.map(l => l.x + l.w));
     const w = Math.min(Math.max(right - left, it.size * 6), pg.w - 6 - left) + 8;
@@ -1658,6 +1699,8 @@ function editMark(it, fresh, before) {
     inp.style.width = w + "px";
     inp.style.fontSize = it.size + "px";
     inp.style.color = it.color;
+    inp.style.fontWeight = it.bold ? "700" : "";
+    inp.style.fontStyle = it.italic ? "italic" : "";
     inp.style.height = "auto";
     const h = Math.max(inp.scrollHeight, it.size * MARK_LH + 2);
     inp.style.height = h + "px";
@@ -1683,6 +1726,7 @@ function editMark(it, fresh, before) {
   inp.onkeydown = e => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키(한자 · 특수 문자 고르기)는 건드리지 않는다
+    if ((e.ctrlKey || e.metaKey) && /^[bi]$/i.test(e.key)) { e.preventDefault(); toggleStyle(/b/i.test(e.key) ? "bold" : "italic"); return; }
     if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {   // 줄 바꿈
       e.preventDefault();
       const a = inp.selectionStart, b2 = inp.selectionEnd;
@@ -1821,7 +1865,7 @@ function addMarks(kind, pages, src) {
     if (kind === "ins" && n) return;                      // 삽입은 선택한 자리의 맨 앞 한 곳에만
     const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
     if (src && !n && kind !== "ins") it.src = src;
-    if (typed && !n) { it.text = ""; it.size = S.size; }
+    if (typed && !n) { it.text = ""; it.size = S.size; if (S.bold) it.bold = true; if (S.italic) it.italic = true; }
     S.items.push(it);
     made.push(it);
   });
@@ -2005,6 +2049,7 @@ document.addEventListener("keydown", e => {
   if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
   if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); redo(); return; }
   if (mod && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveWork(); return; }
+  if (mod && /^[bi]$/i.test(e.key)) { e.preventDefault(); toggleStyle(/b/i.test(e.key) ? "bold" : "italic"); return; }
   if (mod) return;
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeSel(); } return; }
   if (e.key === "Escape") { if (S.sel) { S.sel = null; render(); } else setTool("select"); return; }
@@ -2110,11 +2155,13 @@ async function exportPdf(withList) {
     const doc = await PDFDocument.load(S.pdf);
     const order = noteOrder();
     const needFont = S.items.some(x => x.type === "text" || (x.type === "mark" && x.text)) || (withList && order.length);
-    let font = null, asc = 0.92, desc = 0.23;
+    const needBold = S.items.some(x => x.bold && x.text && (x.type === "text" || x.type === "mark"));
+    let font = null, fontB = null, asc = 0.92, desc = 0.23;
     if (needFont) {
       busy(true, "글꼴을 내려받는 중…");
       doc.registerFontkit(fontkit);
       font = await doc.embedFont(await fontBytes(), { subset: false });
+      if (needBold) fontB = await doc.embedFont(await fontBytes(true), { subset: false });
       try { const f = font.embedder.font; asc = f.ascent / f.unitsPerEm; desc = -f.descent / f.unitsPerEm; } catch (e) {}
       busy(true, "PDF 생성 중…");
     }
@@ -2147,7 +2194,9 @@ async function exportPdf(withList) {
       const stroke = (segs, it, more) => pg.drawSvgPath(path(segs), Object.assign({ x: 0, y: 0, borderColor: col(it.color), borderWidth: it.width, borderLineCap: LineCapStyle.Round }, more));
       const fill = (segs, color) => pg.drawSvgPath(path(segs), { x: 0, y: 0, color: color, borderWidth: 0 });
       const rot = vp.rotation || 0;
-      const text = (str, x, y, size, f, color) => { const q = P(x, y); pg.drawText(str, { x: q[0], y: q[1], size: size, font: f, color: color, rotate: degrees(rot) }); };
+      /* 기울임은 기울임 글꼴이 따로 없어 글자를 12도 눕혀 그린다 (화면도 같은 방식). 돌려진 면에서는 눕히지 않는다. */
+      const text = (str, x, y, size, f, color, slant) => { const q = P(x, y), o = { x: q[0], y: q[1], size: size, font: f, color: color, rotate: degrees(rot) }; if (slant && !rot) o.ySkew = degrees(12); pg.drawText(str, o); };
+      const fontOf = it => (it.bold && fontB) ? fontB : font;
       const K = 0.5522847498;
       const oval = (cx, cy, rx, ry) => [["M", cx + rx, cy],
         ["C", cx + rx, cy + ry * K, cx + rx * K, cy + ry, cx, cy + ry], ["C", cx - rx * K, cy + ry, cx - rx, cy + ry * K, cx - rx, cy],
@@ -2176,7 +2225,8 @@ async function exportPdf(withList) {
             stroke([["M", bx.x + hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + bx.h - hw], ["L", bx.x + hw, bx.y + bx.h - hw], ["Z"]], it, { borderLineCap: LineCapStyle.Butt });
           }
           const lh = it.size * 1.4, base = (lh - (asc + desc) * it.size) / 2 + asc * it.size;
-          wrapText(it.text, font, it.size, it.w - 8).forEach((ln, i) => { if (ln) text(ln, it.x + 4, it.y + 2 + i * lh + base, it.size, font, col(it.color)); });
+          const F = fontOf(it);
+          wrapText(it.text, F, it.size, it.w - 8).forEach((ln, i) => { if (ln) text(ln, it.x + 4, it.y + 2 + i * lh + base, it.size, F, col(it.color), it.italic); });
         }
         else if (it.type === "mark") {
           const ink = { color: it.color, width: MARK_W };
@@ -2188,11 +2238,11 @@ async function exportPdf(withList) {
           const r0 = it.rects[0];
           if (it.kind === "ins") stroke([["M", r0[0] - 3.5, r0[1] - 1], ["L", r0[0], r0[1] + 4], ["L", r0[0] + 3.5, r0[1] - 1]], ink);
           if (it.text) {
-            const L = markLayout(it, str => font.widthOfTextAtSize(str, it.size));
+            const F = fontOf(it), L = markLayout(it, str => F.widthOfTextAtSize(str, it.size));
             const x1 = Math.min.apply(null, L.map(l => l.x)) - 2, x2 = Math.max.apply(null, L.map(l => l.x + l.w)) + 2;
             const y1 = L[0].y - asc * it.size - 0.5, y2 = L[L.length - 1].y + desc * it.size + 0.5;
             pg.drawSvgPath(path([["M", x1, y1], ["L", x2, y1], ["L", x2, y2], ["L", x1, y2], ["Z"]]), { x: 0, y: 0, color: rgb(1, 1, 1), opacity: 0.8, borderWidth: 0 });
-            L.forEach(l => { if (l.text) text(l.text, l.x, l.y, it.size, font, col(it.color)); });
+            L.forEach(l => { if (l.text) text(l.text, l.x, l.y, it.size, F, col(it.color), it.italic); });
           }
         }
       });
