@@ -91,7 +91,9 @@ body.start #top, body.start #main { display: none; }
 .num { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; }
 .num button { width: 26px; height: 28px; border: 0; background: transparent; cursor: pointer; }
 .num button:hover { background: var(--bg-hover); }
-.num span { min-width: 30px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.num input { width: 34px; height: 24px; padding: 0; border: 0; border-radius: 3px; background: transparent; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; outline: none; }
+.num input:hover { background: var(--bg-hover); }
+.num input:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--accent); }
 .num-row + .num-row { margin-top: 6px; }
 #btnDel { width: 100%; margin-top: 16px; color: var(--danger); }
 .guide { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; margin: 0; font-size: 12px; line-height: 1.55; word-break: keep-all; }
@@ -159,6 +161,7 @@ body.tool-select .it { cursor: move; }
 .textLayer span, .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
 .textLayer span, .textLayer br { z-index: 1; }
 .textLayer ::selection { background: rgba(35,131,226,.28); }
+.textLayer span.g { position: static; display: inline-block; transform-origin: 0 0; white-space: pre; }
 .textLayer br::selection { background: transparent; }
 /* 글자 사이 빈 곳을 덮는 판 — 선택하는 동안 빈 곳을 지나가도 선택이 엉뚱한 데로 튀지 않게 한다 */
 .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; user-select: none; -webkit-user-select: none; }
@@ -307,8 +310,8 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <div class="t-cap">색</div>
       <div id="swatches"></div>
       <div class="t-cap">굵기와 크기</div>
-      <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><span id="vWidth">2</span><button data-k="width" data-d="1">&#43;</button></span></div>
-      <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><span id="vSize">14</span><button data-k="size" data-d="1">&#43;</button></span></div>
+      <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><input id="vWidth" type="text" inputmode="numeric" value="2" title="선 굵기 (1~40) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="width" data-d="1">&#43;</button></span></div>
+      <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><input id="vSize" type="text" inputmode="numeric" value="14" title="글자 크기 (8~72) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="size" data-d="1">&#43;</button></span></div>
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
       <dl class="guide">
@@ -697,7 +700,9 @@ function buildText() {
         const tc = await views[i].page.getTextContent();
         if (job !== textJob) return;
         pe.tl.style.setProperty("--scale-factor", 1);      // 그리는 동안만 — 배율 1 로 놓는다
-        await pdfjsLib.renderTextLayer({ textContentSource: tc, textContent: tc, container: pe.tl, viewport: views[i].vp, textDivs: [] }).promise;
+        const divs = [];
+        await pdfjsLib.renderTextLayer({ textContentSource: tc, textContent: tc, container: pe.tl, viewport: views[i].vp, textDivs: divs }).promise;
+        try { await alignGlyphs(views[i].page, tc, divs); } catch (e) { console.warn(e); }
         pe.tl.style.removeProperty("--scale-factor");
         const end = document.createElement("div");
         end.className = "endOfContent";
@@ -732,7 +737,9 @@ document.addEventListener("selectionchange", () => {
   const atStart = prevSelRange && (range.compareBoundaryPoints(Range.END_TO_END, prevSelRange) === 0 || range.compareBoundaryPoints(Range.START_TO_END, prevSelRange) === 0);
   let anchor = atStart ? range.startContainer : range.endContainer;
   if (anchor.nodeType === 3) anchor = anchor.parentNode;
-  const tl = anchor && anchor.parentElement && anchor.parentElement.closest(".textLayer");
+  const tl = anchor && anchor.closest && anchor.closest(".textLayer");
+  /* 판은 글자 층의 바로 아래 자식 자리에 둔다 — 글자 하나하나로 쪼갠 칸 안에 들어가면 그 칸만 덮어 버린다 */
+  while (tl && anchor && anchor.parentElement && anchor.parentElement !== tl) anchor = anchor.parentElement;
   const pe = tl && pageEls.find(x => x.tl === tl);
   if (pe && pe.end && anchor !== pe.end && anchor !== tl && tl.classList.contains("selecting")) {
     try { anchor.parentElement.insertBefore(pe.end, atStart ? anchor : anchor.nextSibling); } catch (e) {}
@@ -744,6 +751,60 @@ function endSelecting() {
 }
 document.addEventListener("pointerup", endSelecting);
 window.addEventListener("blur", endSelecting);
+/* ------------------------------------------------------------
+   글자 자리 맞추기
+   ------------------------------------------------------------
+   글자 층은 PDF 의 글꼴 대신 이 컴퓨터의 글꼴로 그린 뒤 줄 전체 너비만 맞춘다.
+   두 글꼴의 글자 너비 비율이 다르면(한글 · 숫자 · 영문 · 빈칸) 줄 가운데로 갈수록 자리가 어긋나,
+   찾기 표시나 끌어 선택한 자리가 실제 글자와 비껴 보인다.
+   그래서 PDF 가 실제로 쓴 글꼴의 글자 너비를 읽어, 글자 하나하나를 그 너비에 맞추어 늘이거나 줄인다. */
+const measureCtx = document.createElement("canvas").getContext("2d");
+async function alignGlyphs(page, tc, divs) {
+  /* 글꼴마다 글자 → 너비(글자 크기의 1/1000 단위) */
+  const ol = await page.getOperatorList(), O = pdfjsLib.OPS, W = {};
+  let font = null;
+  for (let k = 0; k < ol.fnArray.length; k++) {
+    const fn = ol.fnArray[k], a = ol.argsArray[k];
+    if (fn === O.setFont) { font = a[0]; if (!W[font]) W[font] = new Map(); }
+    else if ((fn === O.showText || fn === O.showSpacedText) && font) {
+      for (const g of a[0]) if (g && typeof g === "object" && g.unicode && g.unicode.length <= 2 && !W[font].has(g.unicode)) W[font].set(g.unicode, g.width);
+    }
+  }
+  const items = tc.items.filter(it => typeof it.str === "string");
+  if (items.length !== divs.length) return;                 // 짝이 맞지 않으면 손대지 않는다
+  divs.forEach((div, n) => {
+    const it = items[n], map = W[it.fontName], str = it.str;
+    if (!map || !str || str.length < 2) return;
+    const tf = div.style.transform || "";
+    if (/rotate/.test(tf) && !/rotate\(0/.test(tf)) return;   // 기울어진 글자는 그대로 둔다
+    const m = /\*\s*([\d.]+)px/.exec(div.style.fontSize || ""), fsDiv = m ? parseFloat(m[1]) : 0;
+    if (!fsDiv) return;
+    const chars = Array.from(str), fsPdf = Math.hypot(it.transform[0], it.transform[1]);
+    /* PDF 에서의 글자 너비 — 글꼴에 없는 글자(pdf.js 가 끼워 넣은 빈칸 등)는 남는 너비를 나누어 받는다 */
+    let known = 0, unknownSp = 0;
+    const adv = chars.map(ch => { const w = map.get(ch); if (w == null) { if (/\s/.test(ch)) unknownSp++; return null; } const v = w / 1000 * fsPdf; known += v; return v; });
+    if (adv.filter(v => v == null).length > unknownSp) return;  // 모르는 글자가 빈칸이 아니면 손대지 않는다
+    const slack = it.width - known;
+    if (unknownSp) { adv.forEach((v, k) => { if (v == null) adv[k] = Math.max(0, slack / unknownSp); }); }
+    else if (Math.abs(slack) > 0.01) { const per = slack / chars.length; adv.forEach((v, k) => { adv[k] = v + per; }); }   // 글자 사이 간격(Tc)으로 본다
+    /* 화면 글꼴에서의 너비 */
+    measureCtx.font = fsDiv + "px " + (div.style.fontFamily || "sans-serif");
+    const frag = document.createDocumentFragment();
+    chars.forEach((ch, k) => {
+      const nat = measureCtx.measureText(ch).width || fsDiv * 0.5, a = Math.max(0, adv[k]);
+      const sp = document.createElement("span");
+      sp.className = "g";
+      sp.textContent = ch;
+      sp.style.width = (nat / fsDiv).toFixed(4) + "em";
+      sp.style.marginRight = ((a - nat) / fsDiv).toFixed(4) + "em";
+      sp.style.transform = "scaleX(" + (a / nat).toFixed(4) + ")";
+      frag.appendChild(sp);
+    });
+    div.textContent = "";
+    div.appendChild(frag);
+    div.style.transform = tf.replace(/scaleX\([^)]*\)/, "").trim();
+  });
+}
 const F = { hits: [], cur: -1, q: "" };
 function clearFind() {
   F.hits = []; F.cur = -1; F.q = "";
@@ -1155,8 +1216,9 @@ function paintProps() {
   const v = shownProps();
   $$("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.c === v.color));
   $("#curColor").style.background = v.color;
-  $("#vWidth").textContent = v.width;
-  $("#vSize").textContent = v.size;
+  /* 입력하고 있는 칸은 건드리지 않는다 */
+  if (document.activeElement !== $("#vWidth")) $("#vWidth").value = v.width;
+  if (document.activeElement !== $("#vSize")) $("#vSize").value = v.size;
 }
 (() => {
   const g = $("#toolGrid");
@@ -1201,6 +1263,47 @@ function paintProps() {
     };
   });
 })();
+
+/* 선 굵기 · 글자 크기를 숫자로 직접 입력 — Enter 또는 칸을 벗어나면 적용, Esc 는 취소, ↑↓ 는 한 칸씩.
+   칸을 누르는 순간 글상자 · 수정 칸의 입력이 끝나므로, 그때 고르고 있던(입력 중이던) 항목을 기억해 두었다가 적용한다. */
+["vWidth", "vSize"].forEach(id => {
+  const inp = $("#" + id), k = id === "vWidth" ? "width" : "size", lo = k === "width" ? 1 : 8, hi = k === "width" ? 40 : 72;
+  let targets = [], start = "";
+  inp.addEventListener("mousedown", e => {
+    targets = (editingId || markEditId) ? [editingId || markEditId] : S.sels.slice();
+    /* 처음 누를 때 숫자 전체를 골라 두어 바로 덮어 쓸 수 있게 한다 */
+    if (document.activeElement !== inp) { e.preventDefault(); inp.focus(); inp.select(); }
+  });
+  inp.addEventListener("focus", () => { start = inp.value; if (!targets.length) targets = S.sels.slice(); inp.select(); });
+  const commit = () => {
+    const v = Math.round(parseFloat(String(inp.value).replace(/[^\d.]/g, "")));
+    if (!isFinite(v)) { inp.value = start; return; }
+    const val = Math.max(lo, Math.min(hi, v));
+    inp.value = val;
+    if (String(val) === start && !targets.length) return;
+    if (k === "width") S.width = val; else S.size = val;
+    savePrefs();
+    const list = S.items.filter(x => targets.indexOf(x.id) >= 0);
+    if (list.length) mutate(() => list.forEach(it => {
+      if (k === "width") { if (it.width) it.width = val; }
+      else if (it.type === "text" || it.type === "mark") it.size = val;
+    }));
+    start = String(val);
+  };
+  inp.addEventListener("keydown", e => {
+    e.stopPropagation();
+    if (e.isComposing) return;
+    if (e.key === "Enter") { e.preventDefault(); commit(); inp.blur(); }
+    else if (e.key === "Escape") { e.preventDefault(); inp.value = start; targets = []; inp.blur(); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const cur = parseFloat(inp.value) || (k === "width" ? S.width : S.size), d = e.key === "ArrowUp" ? 1 : -1;
+      inp.value = Math.max(lo, Math.min(hi, cur + (cur >= (k === "width" ? 8 : 24) ? d * 2 : d)));
+      commit();
+    }
+  });
+  inp.addEventListener("blur", () => { if (inp.value !== start) commit(); targets = []; paintProps(); });
+});
 
 /* 글상자 · 수정 · 삽입 내용을 입력하는 도중에 색이나 글자 크기를 바꾸면, 입력을 닫지 않고 그 자리에 바로 반영한다.
    되돌리기는 입력을 마칠 때 한 걸음으로 함께 남는다. 입력 중이 아니면 false. */
