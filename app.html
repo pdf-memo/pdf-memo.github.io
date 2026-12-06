@@ -312,7 +312,9 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         <dt>교정</dt><dd>[선택] 도구로 글자를 끌어 선택한 뒤 형광·밑줄·삭제·수정·삽입 중 선택</dd>
         <dt>수정</dt><dd>글상자 또는 교정 내용을 두 번 클릭</dd>
         <dt>이미지</dt><dd>[이미지] 도구로 파일 선택, 또는 <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
-        <dt>목록</dt><dd>항목을 선택한 뒤 「확인 목록에 추가」</dd>
+        <dt>목록</dt><dd>항목을 선택한 뒤 「목록에 추가」</dd>
+        <dt>테두리</dt><dd>글상자 · 이미지를 선택한 뒤 「테두리 넣기」</dd>
+        <dt>펜</dt><dd><kbd>Shift</kbd> 곧은 선 · <kbd>Ctrl</kbd> 직사각형</dd>
         <dt>복사</dt><dd><kbd>Ctrl</kbd> + <kbd>C</kbd> · <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
         <dt>다중 선택</dt><dd><kbd>Ctrl</kbd>을 누른 채 항목 클릭</dd>
         <dt>삭제</dt><dd>항목을 선택한 뒤 <kbd>Delete</kbd></dd>
@@ -366,7 +368,8 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 <div id="crMark"><span class="cr-ver">v1.0.0</span><a class="cr-own" href="index.html" target="_blank" rel="noopener" title="PDF 메모 소개 페이지">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
-  <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">확인 목록에 추가</button>
+  <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">목록에 추가</button>
+  <button data-k="border" title="글상자 · 이미지에 테두리를 넣습니다. 색은 [색], 두께는 [선 굵기]를 따릅니다">테두리 넣기</button>
   <span class="sep"></span>
   <button data-k="del" title="선택한 항목 삭제 (Delete)">삭제</button>
 </div>
@@ -823,7 +826,7 @@ function arrowHead(it) {
   const bx = it.x2 - ux * L, by = it.y2 - uy * L;
   return { tip: [it.x2, it.y2], a: [bx - uy * W, by + ux * W], b: [bx + uy * W, by - ux * W], base: [bx, by] };
 }
-/* 확인 목록 — 의견 쪽지와, 「확인 목록에 추가」한 항목. 번호는 면 · 위 · 왼쪽 차례로 하나로 이어진다. */
+/* 확인 목록 — 의견 쪽지와, 「목록에 추가」한 항목. 번호는 면 · 위 · 왼쪽 차례로 하나로 이어진다. */
 const inList = it => it.type === "note" || !!it.listed;
 function badgePos(it) {
   if (it.type === "note") return [it.x, it.y];
@@ -886,6 +889,7 @@ function render() {
         const im = el("image", { x: it.x, y: it.y, width: it.w, height: it.h, preserveAspectRatio: "none" });
         im.setAttribute("href", it.src);
         g.appendChild(im);
+        if (it.border) g.appendChild(el("rect", { x: it.x, y: it.y, width: it.w, height: it.h, fill: "none", stroke: it.color, "stroke-width": it.width }));
         pe.svg.appendChild(g);
         return;
       }
@@ -894,7 +898,8 @@ function render() {
         const d = document.createElement("div");
         d.className = "fb-text it";
         d.dataset.id = it.id;
-        d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color;
+        d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color +
+          (it.border ? ";outline:" + it.width + "px solid " + it.color + ";outline-offset:-" + (it.width / 2) + "px" : "");
         d.textContent = it.text;
         pe.html.appendChild(d);
         return;
@@ -1030,7 +1035,7 @@ function renderNotes() {
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
   if (!order.length) {
-    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「확인 목록에 추가」를 누르면 이곳에 표시됩니다.</div>';
+    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.</div>';
     return;
   }
   const shown = order.filter(x => !onlyOpen || !x.done);
@@ -1043,7 +1048,7 @@ function renderNotes() {
     d.innerHTML = '<input type="checkbox" class="ck" title="확인 여부 표시">' +
       '<span class="no" style="background:' + badgeColor(it) + '">' + (i + 1) + '</span><div class="body">' +
       '<div class="meta">' + (isNote ? "" : '<span class="kind">' + kindName(it) + '</span>&nbsp;· ') + (it.page + 1) + '페이지' +
-      '<button title="' + (isNote ? "의견 삭제" : "확인 목록에서 제외") + '">&#10005;</button></div>' +
+      '<button title="' + (isNote ? "의견 삭제" : "목록에서 제외") + '">&#10005;</button></div>' +
       (q && q.plain ? '<div class="quote"></div>' : "") +
       '<textarea rows="1"></textarea></div>';
     if (q && q.plain) {
@@ -1322,10 +1327,12 @@ $("#pages").addEventListener("pointerdown", e => {
   }
   const base = { id: newId(), page: pi, color: S.color, width: S.width };
   let it;
-  if (S.tool === "rect" || S.tool === "ellipse") it = Object.assign(base, { type: S.tool, x: pos[0], y: pos[1], w: 0, h: 0 });
+  /* 펜 — Ctrl 을 누른 채 끌면 직사각형(사각형 항목으로 만들어 크기 손잡이도 쓸 수 있다), Shift 를 누르면 곧은 선 */
+  const penRect = S.tool === "pen" && (e.ctrlKey || e.metaKey);
+  if (S.tool === "rect" || S.tool === "ellipse" || penRect) it = Object.assign(base, { type: penRect ? "rect" : S.tool, x: pos[0], y: pos[1], w: 0, h: 0 });
   else if (S.tool === "line" || S.tool === "arrow") it = Object.assign(base, { type: S.tool, x1: pos[0], y1: pos[1], x2: pos[0], y2: pos[1] });
   else it = Object.assign(base, { type: S.tool, pts: [pos, pos.slice()] });
-  drag = { kind: "draw", it: it, start: pos, pe: pe, before: sig() };
+  drag = { kind: "draw", it: it, start: pos, pe: pe, before: sig(), straight: S.tool === "pen" && e.shiftKey && !penRect };
   S.items.push(it);
   pel.setPointerCapture(e.pointerId);
 });
@@ -1345,6 +1352,11 @@ $("#pages").addEventListener("pointermove", e => {
       /* 형광펜은 곧은 줄로 긋는다. 거의 가로이면 가로에 붙인다. */
       const flat = Math.abs(dy) < Math.max(6, Math.abs(dx) * 0.12);
       it.pts = [s, [p[0], flat ? s[1] : p[1]]];
+    } else if (drag.straight) {
+      /* 곧은 선 — 수평 · 수직 · 45도 가까이면 그 방향에 맞춘다 */
+      const ang = Math.atan2(dy, dx), snap = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4), len = Math.hypot(dx, dy);
+      const q = Math.abs(ang - snap) < 0.14 ? [s[0] + Math.cos(snap) * len, s[1] + Math.sin(snap) * len] : p;
+      it.pts = [s, [Math.round(q[0] * 100) / 100, Math.round(q[1] * 100) / 100]];
     } else {
       const last = it.pts[it.pts.length - 1];
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.8 / S.zoom) it.pts.push(p);
@@ -1379,9 +1391,9 @@ function endDrag() {
   drag = null;
   if (d.kind === "draw") {
     const b = bbox(it);
-    const tiny = (it.type === "pen") ? it.pts.length < 3 : Math.hypot(b.w, b.h) < 4;
+    const tiny = (it.type === "pen" && !d.straight) ? it.pts.length < 3 : Math.hypot(b.w, b.h) < 4;
     if (tiny) { S.items = S.items.filter(x => x !== it); render(); return; }
-    if (it.type === "pen") it.pts = thin(it.pts);
+    if (it.type === "pen" && !d.straight) it.pts = thin(it.pts);
   }
   if (sig() !== d.before) pushUndo(d.before);
   render();
@@ -1449,7 +1461,7 @@ function editMark(it, fresh, before) {
   inp.onblur = finish;
   setTimeout(() => { inp.focus(); inp.select(); }, 0);
 }
-/* 항목을 선택하면 그 아래에 작은 메뉴를 띄운다 — 내용 수정 · 확인 목록 · 삭제 */
+/* 항목을 선택하면 그 아래에 작은 메뉴를 띄운다 — 내용 수정 · 목록 · 테두리 · 삭제 */
 function placeItBar() {
   const bar = $("#itBar"), it = S.items.find(x => x.id === S.sel), pe = it && pageEls[it.page];
   const list = selItems(), others = list.filter(x => x.type !== "note");
@@ -1458,8 +1470,14 @@ function placeItBar() {
   $('#itBar [data-k="edit"]').hidden = !(one && (it.type === "text" || hasMarkText(it)));
   const allIn = others.every(x => x.listed);
   const lb = $('#itBar [data-k="list"]');
-  lb.textContent = allIn ? "확인 목록에서 제외" : "확인 목록에 추가";
+  lb.textContent = allIn ? "목록에서 제외" : "목록에 추가";
   lb.dataset.on = allIn ? "1" : "";
+  /* 테두리 — 글상자 · 이미지만 */
+  const boxes = list.filter(x => x.type === "text" || x.type === "image"), bb = $('#itBar [data-k="border"]');
+  bb.hidden = !boxes.length || boxes.length !== list.length;
+  const allB = boxes.length && boxes.every(x => x.border);
+  bb.textContent = allB ? "테두리 빼기" : "테두리 넣기";
+  bb.dataset.on = allB ? "1" : "";
   const b = bbox(it), pr = pe.el.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
   const x = pr.left + b.x * S.zoom, y = pr.top + (b.y + b.h) * S.zoom + 8;
   if (y < sr.top || y > sr.bottom - 20) { bar.classList.remove("show"); return; }
@@ -1473,6 +1491,16 @@ $("#itBar").addEventListener("click", e => {
   if (!b || !it) return;
   const k = b.dataset.k;
   if (k === "del") removeSel();
+  else if (k === "border") {
+    const off = b.dataset.on === "1";
+    mutate(() => selItems().forEach(x => {
+      if (x.type !== "text" && x.type !== "image") return;
+      if (off) { delete x.border; return; }
+      x.border = true;
+      if (!x.width) x.width = S.width > 8 ? 2 : S.width;
+      if (!x.color) x.color = S.color;
+    }));
+  }
   else if (k === "list") {
     const off = b.dataset.on === "1";
     mutate(() => selItems().forEach(x => { if (x.type === "note") return; if (off) { delete x.listed; delete x.done; } else x.listed = true; }));
@@ -1892,6 +1920,7 @@ async function exportPdf(withList) {
           /* 화면의 왼쪽 아래 모서리를 기준으로, 면이 돌려진 만큼 함께 돌려 그린다 (글자와 같은 방식) */
           const q = P(it.x, it.y + it.h);
           pg.drawImage(embedded[it.src], { x: q[0], y: q[1], width: it.w, height: it.h, rotate: degrees(rot) });
+          if (it.border) stroke([["M", it.x, it.y], ["L", it.x + it.w, it.y], ["L", it.x + it.w, it.y + it.h], ["L", it.x, it.y + it.h], ["Z"]], it, { borderLineCap: LineCapStyle.Butt });
         }
         else if (it.type === "rect") stroke([["M", it.x, it.y], ["L", it.x + it.w, it.y], ["L", it.x + it.w, it.y + it.h], ["L", it.x, it.y + it.h], ["Z"]], it);
         else if (it.type === "ellipse") stroke(oval(it.x + it.w / 2, it.y + it.h / 2, it.w / 2, it.h / 2), it);
@@ -1904,6 +1933,10 @@ async function exportPdf(withList) {
         else if (it.type === "pen") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it);
         else if (it.type === "hl") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it, { borderOpacity: 0.38, borderLineCap: LineCapStyle.Butt, blendMode: BlendMode.Multiply });
         else if (it.type === "text") {
+          if (it.border) {
+            const bx = bbox(it), hw = it.width / 2;
+            stroke([["M", bx.x + hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + bx.h - hw], ["L", bx.x + hw, bx.y + bx.h - hw], ["Z"]], it, { borderLineCap: LineCapStyle.Butt });
+          }
           const lh = it.size * 1.4, base = (lh - (asc + desc) * it.size) / 2 + asc * it.size;
           wrapText(it.text, font, it.size, it.w - 8).forEach((ln, i) => { if (ln) text(ln, it.x + 4, it.y + 2 + i * lh + base, it.size, font, col(it.color)); });
         }
