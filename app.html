@@ -68,7 +68,7 @@ body.start #top, body.start #main { display: none; }
 /* 사용 안내는 남는 높이 안에서만 스크롤한다 — 아래 버전 표시와 겹치지 않도록 */
 #tools > .t-fold { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #tools > .t-fold > * { flex: none; }
-#tools > .t-fold > .guide { flex: 1 1 auto; min-height: 72px; overflow-y: auto; padding: 2px 4px 8px 0; margin-right: -4px;
+#tools > .t-fold > .guide { flex: 0 1 auto; min-height: 72px; overflow-y: auto; padding: 2px 4px 8px 0; margin-right: -4px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); }
 .guide::-webkit-scrollbar { width: 6px; }
 .guide::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -99,6 +99,8 @@ body.start #top, body.start #main { display: none; }
 .guide { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; margin: 0; font-size: 12px; line-height: 1.55; word-break: keep-all; }
 .guide dt { font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 .guide dd { margin: 0; color: var(--text-faint); }
+.guide-more { flex: none; display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent-hover); text-decoration: none; }
+.guide-more:hover { text-decoration: underline; text-underline-offset: 2px; }
 .guide kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--border-soft); border-bottom-width: 2px; border-radius: 4px; background: var(--bg-subtle); font: 600 10.5px/1.6 ui-monospace, Consolas, monospace; color: var(--text-muted); text-align: center; }
 /* 창 왼쪽 아래에 늘 머무는 버전 · 저작권 표시 (채움과 같은 모양) */
 #crMark { position: fixed; left: 12px; bottom: 11px; z-index: 210; display: flex; align-items: center; gap: 5px; font-size: 10px; line-height: 1.55; color: var(--text-faint); user-select: none; pointer-events: none; }
@@ -185,7 +187,7 @@ g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stro
 #selBar button i { width: 10px; height: 10px; border-radius: 2px; }
 #askIn { display: block; width: 100%; height: 34px; margin-top: 10px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); outline: none; color: var(--text); }
 #askIn:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
-.mk-edit { position: absolute; pointer-events: auto; height: 1.5em; margin: 0; padding: 0 3px; border: 0; outline: none; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px var(--accent); line-height: 1.5; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; }
+.mk-edit { position: absolute; pointer-events: auto; margin: 0; padding: 0 3px; border: 0; outline: none; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1.5px var(--accent); line-height: 1.25; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; resize: none; overflow: hidden; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; display: block; }
 .mk-text { user-select: none; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; }
 #find { position: fixed; top: 62px; right: 296px; z-index: 50; display: none; align-items: center; gap: 4px; padding: 6px; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); }
 #find.show { display: flex; }
@@ -315,18 +317,14 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
       <dl class="guide">
-        <dt>교정</dt><dd>[선택] 도구로 글자를 끌어 선택한 뒤 형광·밑줄·삭제·수정·삽입 중 선택</dd>
-        <dt>수정</dt><dd>글상자 또는 교정 내용을 두 번 클릭</dd>
-        <dt>이미지</dt><dd>[이미지] 도구로 파일 선택, 또는 <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
-        <dt>목록</dt><dd>항목을 선택한 뒤 「목록에 추가」</dd>
-        <dt>테두리</dt><dd>글상자 · 이미지를 선택한 뒤 「테두리 넣기」</dd>
-        <dt>펜</dt><dd><kbd>Shift</kbd> 곧은 선 · <kbd>Ctrl</kbd> 직사각형</dd>
-        <dt>복사</dt><dd><kbd>Ctrl</kbd> + <kbd>C</kbd> · <kbd>Ctrl</kbd> + <kbd>V</kbd></dd>
-        <dt>다중 선택</dt><dd><kbd>Ctrl</kbd>을 누른 채 항목 클릭</dd>
-        <dt>삭제</dt><dd>항목을 선택한 뒤 <kbd>Delete</kbd></dd>
-        <dt>검색</dt><dd><kbd>Ctrl</kbd> + <kbd>F</kbd></dd>
+        <dt>교정</dt><dd>[선택] 도구로 글자를 끌어 선택</dd>
+        <dt>수정</dt><dd>항목을 두 번 클릭</dd>
+        <dt>줄 바꿈</dt><dd><kbd>Shift</kbd> + <kbd>Enter</kbd></dd>
+        <dt>목록</dt><dd>항목 선택 후 「목록에 추가」</dd>
+        <dt>삭제</dt><dd>항목 선택 후 <kbd>Delete</kbd></dd>
         <dt>취소</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd></dd>
       </dl>
+      <a class="guide-more" href="index.html#keys" target="_blank" rel="noopener">자세한 사용법 확인하기 ›</a>
       </div>
     </div>
     <div id="stage"><div id="pages"></div></div>
@@ -992,16 +990,17 @@ function render() {
           g.appendChild(el("rect", { x: r0[0] - 6, y: r0[1] - 4, width: 12, height: 10, fill: "transparent" }));
         }
         if (it.text && it.id !== markEditId) {
-          const t = el("text", { "class": "mk-text", x: r0[0], y: r0[1] - (it.kind === "ins" ? 4 : 2.5), "font-size": it.size, fill: it.color });
-          if (it.kind === "ins") t.setAttribute("text-anchor", "middle");
-          t.textContent = it.text;
-          g.appendChild(t);
-          pe.svg.appendChild(g);
           /* 글자 뒤에 바탕을 깐다 — 문서의 글자와 겹쳐도 읽히도록 */
-          try {
-            const b = t.getBBox();
-            if (b.width) g.insertBefore(el("rect", { "class": "mk-bg", x: b.x - 2, y: b.y - 0.5, width: b.width + 4, height: b.height + 1, rx: 1.5 }), t);
-          } catch (e) {}
+          const L = markLayout(it, screenMeasure(it.size));
+          const bx = Math.min.apply(null, L.map(l => l.x)) - 2, bw = Math.max.apply(null, L.map(l => l.x + l.w)) - bx + 2;
+          const by = L[0].y - it.size * 0.95, bh = L[L.length - 1].y + it.size * 0.25 - by;
+          g.appendChild(el("rect", { "class": "mk-bg", x: bx, y: by, width: bw, height: bh, rx: 1.5 }));
+          L.forEach(l => {
+            const t = el("text", { "class": "mk-text", x: l.x, y: l.y, "font-size": it.size, fill: it.color });
+            t.textContent = l.text;
+            g.appendChild(t);
+          });
+          pe.svg.appendChild(g);
           return;
         }
         pe.svg.appendChild(g);
@@ -1347,8 +1346,10 @@ function startEdit(id) {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키는 건드리지 않는다
     if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) { e.preventDefault(); return; }      // 글상자는 꾸밈 없는 글만 받는다
+    /* Enter 는 입력 완료, Shift+Enter · Ctrl+Enter 는 줄 바꿈 (수정 · 삽입 내용과 같은 규칙) */
     if (e.key === "Escape") { e.preventDefault(); d.blur(); }
-    else if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); }
+    else if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) { e.preventDefault(); document.execCommand("insertLineBreak"); }
+    else if (e.key === "Enter") { e.preventDefault(); d.blur(); }
   };
   d.onblur = () => endEdit();
   paintProps();
@@ -1559,6 +1560,44 @@ $("#btnDel").onclick = removeSel;
    교정 표시 — 문서의 글자를 끌어 선택하면 그 자리에 표시를 넣는다.
    형광 · 밑줄 · 삭제(가운뎃줄) · 수정(가운뎃줄 + 고칠 내용) · 삽입(끼움표 + 넣을 내용)
    ============================================================ */
+/* 수정 · 삽입 내용의 줄 배치 — 화면과 PDF 가 같은 규칙으로 줄을 나눈다.
+   한 줄로 들어가면 그대로, 길면 고친 범위(여러 줄이면 그 문단 너비)에 맞추어 줄을 바꾼다.
+   줄은 위로 쌓여, 마지막 줄이 고친 글자 바로 위에 온다. 사용자가 넣은 줄 바꿈(Shift/Ctrl+Enter)도 지킨다.
+   measure(문자열) → 너비(pt) */
+const MARK_LH = 1.25;
+function markLayout(it, measure) {
+  const pg = S.pages[it.page], r0 = it.rects[0], ins = it.kind === "ins", size = it.size;
+  const gap = ins ? 4 : 2.5, M = 6;
+  const fnt = { widthOfTextAtSize: ch => measure(ch) };
+  const paras = String(it.text || "").split("\n");
+  const widest = Math.max.apply(null, paras.map(p => measure(p)));
+  let x0, W;
+  if (ins) {
+    W = Math.min(260, pg.w - M * 2);
+  } else {
+    const xs = it.rects.map(r => r[0]), xe = it.rects.map(r => r[0] + r[2]);
+    if (paras.length === 1 && widest <= pg.w - M - r0[0]) { x0 = r0[0]; W = pg.w - M - r0[0]; }
+    else {
+      x0 = Math.max(M, Math.min.apply(null, xs));
+      W = Math.max(Math.max.apply(null, xe) - x0, 160);
+      if (x0 + W > pg.w - M) { W = Math.min(W, pg.w - M * 2); x0 = Math.max(M, pg.w - M - W); }
+      /* 첫 줄이 고친 자리에서 시작해도 되면 그 자리에서 */
+      if (paras.length === 1 && widest <= x0 + W - r0[0]) x0 = r0[0];
+    }
+  }
+  const lines = [];
+  paras.forEach(p => wrapText(p, fnt, size, W).forEach(l => lines.push(l)));
+  const lw = lines.map(l => measure(l)), blockW = Math.max.apply(null, lw.concat([0]));
+  if (ins) x0 = Math.max(M, Math.min(r0[0] - blockW / 2, pg.w - M - blockW));
+  const lh = size * MARK_LH, last = r0[1] - gap;
+  return lines.map((t, k) => ({ text: t, x: ins ? x0 + (blockW - lw[k]) / 2 : x0, y: last - (lines.length - 1 - k) * lh, w: lw[k] }));
+}
+let measureFontReady = null;
+function screenMeasure(size) {
+  const ctx = measureCtx;
+  ctx.font = size + 'px "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif';
+  return str => ctx.measureText(str).width;
+}
 const hasMarkText = it => !!it && it.type === "mark" && (it.kind === "fix" || it.kind === "ins");
 /* 수정 · 삽입 내용은 글상자처럼 그 자리에서 바로 입력한다.
    fresh: 막 만든 표시들의 id — 내용 없이 닫으면 없던 일로 한다.  before: 만들기 전의 모습(되돌리기용) */
@@ -1567,23 +1606,36 @@ function editMark(it, fresh, before) {
   if (!pe || markEditId) return;
   if (editingId) endEdit();
   const prev = before !== undefined ? before : sig();
-  const r0 = it.rects[0], ins = it.kind === "ins", base = r0[1] - (ins ? 4 : 2.5);
-  const inp = document.createElement("input");
-  inp.type = "text"; inp.className = "mk-edit"; inp.value = it.text || "";
+  const r0 = it.rects[0], ins = it.kind === "ins", pg = S.pages[it.page];
+  const inp = document.createElement("textarea");
+  inp.className = "mk-edit"; inp.value = it.text || ""; inp.rows = 1;
   inp.autocomplete = "off"; inp.spellcheck = false;
-  inp.placeholder = ins ? "삽입할 내용" : "수정할 내용";
-  inp.style.cssText = "left:" + (r0[0] - (ins ? 0 : 3)) + "px;top:" + (base - it.size * 1.18) + "px;font-size:" + it.size + "px;color:" + it.color + (ins ? ";transform:translateX(-50%);text-align:center" : "");
-  const fit = () => { inp.style.width = Math.max(it.size * 7, (inp.value.length + 1) * it.size * 1.05 + 10) + "px"; };
-  fit();
-  inp._refit = () => { inp.style.top = (base - it.size * 1.18) + "px"; fit(); };
+  inp.placeholder = (ins ? "삽입할 내용" : "수정할 내용") + " (줄 바꿈: Shift+Enter)";
+  /* 표시될 자리와 같은 너비 · 같은 줄 나눔으로 보이게 — 아래 끝을 고친 글자 바로 위에 맞추고 위로 자란다 */
+  const fit = () => {
+    const meas = screenMeasure(it.size), probe = Object.assign({}, it, { text: inp.value || inp.placeholder });
+    const L = markLayout(probe, meas);
+    const left = Math.min.apply(null, L.map(l => l.x)), right = Math.max.apply(null, L.map(l => l.x + l.w));
+    const w = Math.min(Math.max(right - left, it.size * 6), pg.w - 6 - left) + 8;
+    inp.style.left = (left - 4) + "px";
+    inp.style.width = w + "px";
+    inp.style.fontSize = it.size + "px";
+    inp.style.color = it.color;
+    inp.style.height = "auto";
+    const h = Math.max(inp.scrollHeight, it.size * MARK_LH + 2);
+    inp.style.height = h + "px";
+    inp.style.top = (r0[1] - (ins ? 4 : 2.5) + it.size * 0.3 - h) + "px";
+  };
+  inp._refit = fit;
   markEditId = it.id;
   pe.html.appendChild(inp);
+  fit();
   render();          // render 가 왼쪽 칸도 입력 중인 항목에 맞춘다
   let cancel = false, done = false;
   const finish = () => {
     if (done) return;
     done = true;
-    const v = cancel ? "" : inp.value.trim();
+    const v = cancel ? "" : inp.value.replace(/[ \t]+\n/g, "\n").trim();
     inp.remove();
     markEditId = null;
     if (v) { if (v !== it.text) { it.text = v; pushUndo(prev); } if (fresh) S.sel = null; }
@@ -1594,7 +1646,14 @@ function editMark(it, fresh, before) {
   inp.onkeydown = e => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키(한자 · 특수 문자 고르기)는 건드리지 않는다
-    if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
+    if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {   // 줄 바꿈
+      e.preventDefault();
+      const a = inp.selectionStart, b2 = inp.selectionEnd;
+      inp.value = inp.value.slice(0, a) + "\n" + inp.value.slice(b2);
+      inp.selectionStart = inp.selectionEnd = a + 1;
+      fit();
+    }
+    else if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
     else if (e.key === "Escape") { e.preventDefault(); cancel = true; inp.blur(); }
   };
   inp.onblur = finish;
@@ -2089,10 +2148,11 @@ async function exportPdf(withList) {
           const r0 = it.rects[0];
           if (it.kind === "ins") stroke([["M", r0[0] - 3.5, r0[1] - 1], ["L", r0[0], r0[1] + 4], ["L", r0[0] + 3.5, r0[1] - 1]], ink);
           if (it.text) {
-            const tw = font.widthOfTextAtSize(it.text, it.size), tx = r0[0] - (it.kind === "ins" ? tw / 2 : 0), ty = r0[1] - (it.kind === "ins" ? 4 : 2.5);
-            const x1 = tx - 2, x2 = tx + tw + 2, y1 = ty - asc * it.size - 0.5, y2 = ty + desc * it.size + 0.5;
+            const L = markLayout(it, str => font.widthOfTextAtSize(str, it.size));
+            const x1 = Math.min.apply(null, L.map(l => l.x)) - 2, x2 = Math.max.apply(null, L.map(l => l.x + l.w)) + 2;
+            const y1 = L[0].y - asc * it.size - 0.5, y2 = L[L.length - 1].y + desc * it.size + 0.5;
             pg.drawSvgPath(path([["M", x1, y1], ["L", x2, y1], ["L", x2, y2], ["L", x1, y2], ["Z"]]), { x: 0, y: 0, color: rgb(1, 1, 1), opacity: 0.8, borderWidth: 0 });
-            text(it.text, tx, ty, it.size, font, col(it.color));
+            L.forEach(l => { if (l.text) text(l.text, l.x, l.y, it.size, font, col(it.color)); });
           }
         }
       });
