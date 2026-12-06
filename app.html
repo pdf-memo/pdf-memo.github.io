@@ -190,7 +190,10 @@ g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stro
 #findIn:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
 #findCnt { min-width: 62px; text-align: center; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 #find button { width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; color: var(--text-muted); }
-#find button:hover { background: var(--bg-hover); }
+#find button:hover { background: var(--bg-hover); color: var(--text); }
+#find button { display: inline-flex; align-items: center; justify-content: center; }
+#find button svg { width: 18px; height: 18px; }
+#find #findClose svg { width: 15px; height: 15px; }
 
 /* ---------- 확인 목록 ---------- */
 #side { flex: none; width: 280px; display: flex; flex-direction: column; background: var(--bg); border-left: 1px solid var(--border); }
@@ -376,9 +379,9 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 <div id="find">
   <input id="findIn" type="text" placeholder="문서 내 검색" autocomplete="off" spellcheck="false">
   <span id="findCnt"></span>
-  <button id="findPrev" title="이전 (Shift+Enter)">&#8593;</button>
-  <button id="findNext" title="다음 (Enter)">&#8595;</button>
-  <button id="findClose" title="닫기 (Esc)">&#10005;</button>
+  <button id="findPrev" title="이전 (Shift+Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button id="findNext" title="다음 (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button id="findClose" title="닫기 (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <input type="file" id="imgPick" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
 <input type="file" id="filePick" accept=".pdf,.png,.jpg,.jpeg,.html,.htm,application/pdf,image/png,image/jpeg,text/html" hidden>
@@ -981,6 +984,7 @@ function render() {
     });
   });
   paintSel();
+  paintProps();
   renderNotes();
   $("#btnDel").disabled = !S.sel;
 }
@@ -1089,6 +1093,7 @@ function markNoteSel() {
   $$("#notes .note").forEach(n => n.classList.toggle("sel", S.sels.indexOf(n.dataset.id) >= 0));
   $$(".fb-note, .fb-badge").forEach(n => n.classList.toggle("sel", S.sels.indexOf(n.dataset.id) >= 0));
   paintSel();
+  paintProps();
   $("#btnDel").disabled = !S.sel;
 }
 function jumpTo(it) {
@@ -1097,37 +1102,61 @@ function jumpTo(it) {
   const st = $("#stage");
   st.scrollTo({ top: pe.el.offsetTop + badgePos(it)[1] * S.zoom - st.clientHeight / 2, behavior: "smooth" });
 }
+/* 항목을 고르면 왼쪽 색 · 굵기 · 크기 칸에 그 항목의 값을 보여 줄 뿐, 내가 정해 둔 값(S.color · S.width · S.size)은 바꾸지 않는다.
+   새로 그리는 항목에는 늘 내가 마지막으로 정한 값이 쓰인다. */
 function select(id) {
   S.sel = id;
-  const it = S.items.find(x => x.id === id);
-  if (it) {
-    if (it.color) S.color = it.color;
-    if (it.width) S.width = it.width;
-    if (it.size) S.size = it.size;
-    paintProps();
-  }
   render();
 }
 
 /* ---------- 도구 · 색 · 굵기 ---------- */
+/* ---------- 내가 정한 색 · 굵기 · 크기 ----------
+   작업 내용이 아니라 도구 설정이므로 이 브라우저에 기억해 두고, 다음에 열 때 그대로 쓴다.
+   형광펜은 굵기 · 색을 따로 기억한다 (펜 굵기 2 ↔ 형광펜 14 를 오갈 때 서로 덮어쓰지 않도록). */
+const PREF_KEY = "pdfmemo.prefs";
+S.ink = { color: S.color, width: S.width };
+S.hlp = { color: "#FFE14D", width: 14 };
+try {
+  const p = JSON.parse(localStorage.getItem(PREF_KEY) || "null");
+  if (p) {
+    if (p.ink && COLORS.indexOf(p.ink.color) >= 0) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
+    if (p.hlp && COLORS.indexOf(p.hlp.color) >= 0) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
+    if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
+    S.color = S.ink.color; S.width = S.ink.width;
+  }
+} catch (e) {}
+function savePrefs() {
+  if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size })); } catch (e) {}
+}
 function setTool(t) {
   if (editingId) endEdit();
+  const wasHl = S.tool === "hl";
+  if (wasHl) S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
   S.tool = t;
   $$("#toolGrid .tool").forEach(b => b.classList.toggle("on", b.dataset.v === t));
   document.body.classList.toggle("tool-select", t === "select");
   document.body.classList.toggle("tool-text", t === "text");
   document.body.classList.toggle("tool-draw", t !== "select" && t !== "text");
-  if (t === "hl") { if (S.width < 8) S.width = 14; if (["#FFE14D", "#7CE38B", "#D9730D", "#DFAB01"].indexOf(S.color) < 0) S.color = "#FFE14D"; }
-  else if (S.width > 8) S.width = 2;
-  if (t !== "hl" && t !== "select" && (S.color === "#FFE14D" || S.color === "#7CE38B")) S.color = "#E03E3E";
+  const use = t === "hl" ? S.hlp : S.ink;
+  S.color = use.color; S.width = use.width;
   if (t !== "select" && S.sel) { S.sel = null; render(); }
   paintProps();
 }
+/* 왼쪽 칸에는 내가 정한 값을 보인다 — 항목을 고르기만 해서는 바뀌지 않는다.
+   다만 글상자 · 수정 · 삽입 내용을 입력하는 중에는 그 항목의 색 · 글자 크기를 보인다 (지금 고치고 있는 것과 맞도록).
+   색 · 굵기 · 크기를 누르면 고른(입력 중인) 항목에 적용되고, 새 기본값으로도 기억된다. */
+function shownProps() {
+  const id = editingId || markEditId, it = id && S.items.find(x => x.id === id);
+  if (it) return { color: it.color, width: S.width, size: it.size };
+  return { color: S.color, width: S.width, size: S.size };
+}
 function paintProps() {
-  $$("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.c === S.color));
-  $("#curColor").style.background = S.color;
-  $("#vWidth").textContent = S.width;
-  $("#vSize").textContent = S.size;
+  const v = shownProps();
+  $$("#swatches .sw").forEach(b => b.classList.toggle("on", b.dataset.c === v.color));
+  $("#curColor").style.background = v.color;
+  $("#vWidth").textContent = v.width;
+  $("#vSize").textContent = v.size;
 }
 (() => {
   const g = $("#toolGrid");
@@ -1144,9 +1173,10 @@ function paintProps() {
     b.className = "sw"; b.dataset.c = c; b.style.background = c; b.title = c;
     b.addEventListener("mousedown", e => e.preventDefault());          // 입력 중인 글상자 · 수정 칸이 닫히지 않도록
     b.onclick = () => {
-      S.color = c; paintProps();
-      if (liveEdit(it => { it.color = c; })) return;
+      S.color = c; savePrefs();
+      if (liveEdit(it => { it.color = c; })) { paintProps(); return; }
       if (S.sels.length) mutate(() => { selItems().forEach(it => { it.color = c; }); });
+      paintProps();
     };
     sw.appendChild(b);
   });
@@ -1154,16 +1184,18 @@ function paintProps() {
     b.addEventListener("mousedown", e => e.preventDefault());
     b.onclick = () => {
       const k = b.dataset.k, d = Number(b.dataset.d);
+      /* 지금 보이는 값(고른 항목의 값 또는 내가 정한 값)에서 한 칸 올리거나 내린 값을, 새 기본값으로도 기억한다 */
+      const cur = shownProps();
       if (k === "size") {
-        const sz = Math.max(8, Math.min(72, S.size + (S.size >= 24 ? d * 2 : d)));
-        if (liveEdit(it => { it.size = sz; })) { S.size = sz; paintProps(); return; }
-      }
-      if (k === "width") {
-        S.width = Math.max(1, Math.min(40, S.width + (S.width >= 8 ? d * 2 : d)));
-        mutate(() => { selItems().forEach(it => { if (it.width) it.width = S.width; }); });
-      } else {
-        S.size = Math.max(8, Math.min(72, S.size + (S.size >= 24 ? d * 2 : d)));
+        const base = cur.size;
+        S.size = Math.max(8, Math.min(72, base + (base >= 24 ? d * 2 : d)));
+        savePrefs();
+        if (liveEdit(it => { it.size = S.size; })) { paintProps(); return; }
         mutate(() => { selItems().forEach(it => { if (it.type === "text" || (it.type === "mark" && it.text)) it.size = S.size; }); });
+      } else {
+        S.width = Math.max(1, Math.min(40, cur.width + (cur.width >= 8 ? d * 2 : d)));
+        savePrefs();
+        mutate(() => { selItems().forEach(it => { if (it.width) it.width = S.width; }); });
       }
       paintProps();
     };
@@ -1216,6 +1248,7 @@ function startEdit(id) {
     else if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); }
   };
   d.onblur = () => endEdit();
+  paintProps();
   d.onpaste = e => {
     e.preventDefault();
     document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text"));
@@ -1256,6 +1289,9 @@ $("#pages").addEventListener("pointerdown", e => {
   const pi = Number(pel.dataset.i), pe = pageEls[pi];
   const pos = pagePos(pe, e);
   if (e.target.closest(".fb-text.editing, .mk-edit")) return;
+  /* 수정 · 삽입 내용을 입력하던 중에 다른 곳을 누르면 — 입력한 내용으로 확정하고, 누른 것을 이어서 처리한다.
+     (아래에서 누름의 기본 동작을 막으므로 입력 칸의 초점이 저절로 빠지지 않는다) */
+  if (markEditId) { const m = document.querySelector(".mk-edit"); if (m) m.blur(); }
   if (editingId) { endEdit(); if (S.tool === "text") return; }
 
   if (S.tool === "select") {
@@ -1439,7 +1475,7 @@ function editMark(it, fresh, before) {
   inp._refit = () => { inp.style.top = (base - it.size * 1.18) + "px"; fit(); };
   markEditId = it.id;
   pe.html.appendChild(inp);
-  render();
+  render();          // render 가 왼쪽 칸도 입력 중인 항목에 맞춘다
   let cancel = false, done = false;
   const finish = () => {
     if (done) return;
@@ -1586,7 +1622,7 @@ function addMarks(kind, pages, src) {
     if (kind === "ins" && n) return;                      // 삽입은 선택한 자리의 맨 앞 한 곳에만
     const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
     if (src && !n && kind !== "ins") it.src = src;
-    if (typed && !n) { it.text = ""; it.size = Math.max(8, Math.min(14, Math.round(pages[pi][0][3] * 0.85))); }
+    if (typed && !n) { it.text = ""; it.size = S.size; }
     S.items.push(it);
     made.push(it);
   });
