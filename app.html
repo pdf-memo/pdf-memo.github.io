@@ -168,6 +168,8 @@ body.tool-select .it { cursor: move; }
 .textLayer span, .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
 .textLayer span, .textLayer br { z-index: 1; }
 .textLayer ::selection { background: rgba(35,131,226,.28); }
+.page.far .textLayer { content-visibility: hidden; }
+body.zooming .textLayer { visibility: hidden; }
 .textLayer span.g { position: static; display: inline-block; transform-origin: 0 0; white-space: pre; }
 .textLayer br::selection { background: transparent; }
 /* 글자 사이 빈 곳을 덮는 판 — 선택하는 동안 빈 곳을 지나가도 선택이 엉뚱한 데로 튀지 않게 한다 */
@@ -269,6 +271,27 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 #busy { position: fixed; inset: 0; z-index: 600; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(255,255,255,.84); }
 #busy.show { display: flex; }
 #busyTxt { font-size: 13.5px; color: var(--text-muted); }
+/* 문서를 준비하는 동안의 화면 — 도구 그림이 옆으로 흘러가고, 재미있는 문구가 바뀌어 나온다.
+   모두 CSS 움직임이라, 준비 작업으로 화면이 바빠도 멈추지 않고 돈다. */
+.fun-icons, .fun-msgs { display: none; }
+#busy.fun { background: rgba(247,247,245,.97); gap: 14px; }
+#busy.fun .spin { display: none; }
+#busy.fun .fun-icons { display: block; width: 300px; height: 52px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+#busy.fun .fun-icons .track { display: flex; width: max-content; animation: funSlide 7.2s linear infinite; }
+#busy.fun .fi { flex: none; width: 52px; height: 52px; margin-right: 22px; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(140deg, #8ADFE0, #5BA8F1 34%, #3F6AF0 62%, #7442E6); box-shadow: 0 6px 16px -8px rgba(63,106,240,.6); }
+#busy.fun .fi svg { width: 26px; height: 26px; }
+@keyframes funSlide { to { transform: translateX(-50%); } }
+#busy.fun .fun-msgs { display: block; position: relative; width: 320px; height: 24px; margin-top: 4px; }
+#busy.fun .fun-msgs span { position: absolute; inset: 0; text-align: center; font-size: 15px; font-weight: 600; color: var(--text); opacity: 0; animation: funMsg 13.6s infinite; }
+@keyframes funMsg {
+  0% { opacity: 0; transform: translateY(8px); }
+  1.5% { opacity: 1; transform: none; }
+  11.0% { opacity: 1; transform: none; }
+  12.5% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 0; }
+}
+#busy.fun #busyTxt { font-size: 12px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .spin { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--border); border-top-color: var(--accent); animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #toastHost { position: fixed; left: 50%; bottom: 22px; z-index: 700; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
@@ -393,7 +416,10 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 <input type="file" id="imgPick" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
 <input type="file" id="filePick" accept=".pdf,.png,.jpg,.jpeg,.html,.htm,application/pdf,image/png,image/jpeg,text/html" hidden>
 <div id="ovl"><div id="dlg"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div id="dlgBtns"></div></div></div>
-<div id="busy"><div class="spin"></div><div id="busyTxt"></div></div>
+<div id="busy"><div class="spin"></div>
+  <div class="fun-icons"><div class="track"><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h4"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8.5 8.5H6.5v-5z"/><path d="M4 21h16"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M9.5 12h6M9.5 15.5h4"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="5.5"/><path d="M15 15l5 5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-4.2L16 5l3 3L8.2 18.8z"/><path d="M14 7l3 3"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8.5 8.5H6.5v-5z"/><path d="M4 21h16"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span><span class="fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg></span></div></div>
+  <div class="fun-msgs"><span style="animation-delay:0.0s">돋보기를 닦는 중…</span><span style="animation-delay:1.7s">빨간 펜을 고르는 중…</span><span style="animation-delay:3.4s">형광펜 뚜껑을 여는 중…</span><span style="animation-delay:5.1s">쪽수를 세는 중…</span><span style="animation-delay:6.8s">글자 자리를 맞추는 중…</span><span style="animation-delay:8.5s">여백을 살피는 중…</span><span style="animation-delay:10.2s">의견 쪽지를 펼치는 중…</span><span style="animation-delay:11.9s">오타를 찾을 준비를 하는 중…</span></div>
+  <div id="busyTxt"></div></div>
 <div id="toastHost"></div>
 
 <script id="fbData" type="application/json"></script>
@@ -475,7 +501,7 @@ function toast(msg, kind, ms) {
   $("#toastHost").appendChild(el);
   setTimeout(() => el.remove(), ms || 3000);
 }
-function busy(on, txt) { $("#busy").classList.toggle("show", !!on); $("#busyTxt").textContent = txt || ""; }
+function busy(on, txt) { $("#busy").classList.toggle("show", !!on); if (!on) $("#busy").classList.remove("fun"); $("#busyTxt").textContent = txt || ""; }
 function dialog(title, body, buttons) {
   $("#dlgTitle").textContent = title;
   $("#dlgBody").innerHTML = body;
@@ -620,7 +646,18 @@ async function loadDoc(bytes, name, items) {
   buildPages();
   setTool("select");
   markSaved();
+  /* 준비 화면 — 글자 층(찾기 · 교정에 쓰는 보이지 않는 글자)과 처음 보이는 면을 다 그릴 때까지 기다린다.
+     이 사이에 스크롤하면 화면이 끊기므로, 차라리 진행 상황을 보여 준다. */
+  const n = S.pages.length;
+  $("#busy").classList.add("fun");
+  textProgress = (k) => busy(true, k + " / " + n + " 페이지");
+  textProgress(0);
+  await textReady;
+  textProgress = null;
+  busy(true, n + " / " + n + " 페이지");
+  for (let t = 0; t < 60 && (painting || paintQ.size); t++) await new Promise(r => setTimeout(r, 50));
 }
+let textProgress = null;
 
 /* ---------- 면 그리기 ---------- */
 let io = null;
@@ -629,7 +666,12 @@ function buildPages() {
   host.innerHTML = "";
   pageEls = [];
   if (io) io.disconnect();
-  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) paintCanvas(Number(e.target.dataset.i)); }), { root: $("#stage"), rootMargin: "600px 0px" });
+  io = new IntersectionObserver(es => es.forEach(e => {
+    const i = Number(e.target.dataset.i);
+    pageEls[i].near = e.isIntersecting;
+    e.target.classList.toggle("far", !e.isIntersecting);      // 멀리 있는 면은 글자 층을 그리지 않는다 (스크롤 · 확대가 가볍게)
+    if (e.isIntersecting) paintCanvas(i);
+  }), { root: $("#stage"), rootMargin: "800px 0px" });
   S.pages.forEach((p, i) => {
     const el = document.createElement("div");
     el.className = "page";
@@ -664,24 +706,40 @@ function applyZoom() {
     else pe.scale = 0;
   });
 }
-async function paintCanvas(i) {
+/* 면 그리기 — 한 번에 하나씩, 화면에 보이는 면부터 (여러 면을 한꺼번에 그리면 스크롤이 끊긴다) */
+const paintQ = new Set();
+let painting = false;
+function paintCanvas(i) {
   const pe = pageEls[i];
-  if (!pe || pe.busy) return;
-  const scale = Math.min(3, S.zoom * (window.devicePixelRatio || 1));
-  if (Math.abs(pe.scale - scale) < 0.01) return;
-  pe.busy = true;
-  try {
-    const vp = vps[i].page.getViewport({ scale: scale });
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
-    await vps[i].page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-    pe.cv.width = cv.width; pe.cv.height = cv.height;
-    pe.cv.getContext("2d").drawImage(cv, 0, 0);
-    pe.scale = scale;
-  } catch (e) { console.error(e); }
-  pe.busy = false;
+  if (!pe) return;
   const want = Math.min(3, S.zoom * (window.devicePixelRatio || 1));
-  if (Math.abs(pe.scale - want) >= 0.01) paintCanvas(i);       // 그리는 사이에 배율이 바뀌었으면 다시
+  if (Math.abs(pe.scale - want) < 0.01) return;
+  paintQ.add(i);
+  if (!painting) paintNext();
+}
+async function paintNext() {
+  if (!paintQ.size) { painting = false; return; }
+  painting = true;
+  /* 화면 가운데에 가장 가까운 면부터 */
+  const st = $("#stage").getBoundingClientRect(), mid = st.top + st.height / 2;
+  let best = null, bd = Infinity;
+  paintQ.forEach(i => { const pe = pageEls[i]; if (!pe) { paintQ.delete(i); return; } const r = pe.el.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < bd) { bd = d; best = i; } });
+  if (best === null) { painting = false; return; }
+  paintQ.delete(best);
+  const pe = pageEls[best];
+  const scale = Math.min(3, S.zoom * (window.devicePixelRatio || 1));
+  if (pe.near !== false && Math.abs(pe.scale - scale) >= 0.01) {
+    try {
+      const vp = vps[best].page.getViewport({ scale: scale });
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      await vps[best].page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      if (pageEls[best] === pe) { pe.cv.width = cv.width; pe.cv.height = cv.height; pe.cv.getContext("2d").drawImage(cv, 0, 0); pe.scale = scale; }
+    } catch (e) { console.error(e); }
+    const now = Math.min(3, S.zoom * (window.devicePixelRatio || 1));
+    if (Math.abs(pe.scale - now) >= 0.01) paintQ.add(best);       // 그리는 사이에 배율이 바뀌었으면 다시
+  }
+  setTimeout(paintNext, 0);
 }
 /* 확대 · 축소 — 누르거나 휠을 돌리는 동안에는 화면을 그림처럼 늘이기만 하고(즉시, 부드럽게),
    손을 멈춘 뒤에 한 번만 실제 크기로 다시 배치한다. 가리킨 자리(휠은 마우스 자리, 단추는 화면 가운데)가 그대로 머문다. */
@@ -697,6 +755,7 @@ function setZoom(z, anchor) {
     ZG.ox = a.x - pr.left; ZG.oy = a.y - pr.top;
     pages.style.transformOrigin = ZG.ox + "px " + ZG.oy + "px";
     pages.style.willChange = "transform";
+    document.body.classList.add("zooming");
     hideSelBar(); $("#itBar").classList.remove("show");
   }
   ZG.target = z;
@@ -709,6 +768,7 @@ function commitZoom() {
   if (!ZG.on) return;
   const st = $("#stage"), pages = $("#pages"), ratio = ZG.target / ZG.base;
   pages.style.transform = ""; pages.style.transformOrigin = ""; pages.style.willChange = "";
+  document.body.classList.remove("zooming");
   ZG.on = false;
   if (Math.abs(ZG.target - S.zoom) < 0.001) return;
   S.zoom = ZG.target;
@@ -763,6 +823,7 @@ function buildText() {
         }
         pe.text = { str: str, nodes: nodes, at: at };
       } catch (e) { console.error(e); pe.text = { str: "", nodes: [], at: [] }; }
+      if (textProgress) { textProgress(i + 1); await new Promise(r => setTimeout(r, 0)); }    // 진행 상황이 화면에 보이도록 숨을 돌린다
     }
   })();
 }
@@ -827,12 +888,21 @@ async function alignGlyphs(page, tc, divs) {
     else if (Math.abs(slack) > 0.01) { const per = slack / chars.length; adv.forEach((v, k) => { adv[k] = v + per; }); }   // 글자 사이 간격(Tc)으로 본다
     /* 화면 글꼴에서의 너비 */
     measureCtx.font = fsDiv + "px " + (div.style.fontFamily || "sans-serif");
-    const frag = document.createDocumentFragment();
+    /* 낱말(빈칸 아닌 글자들)과 빈칸 묶음 단위로 맞춘다 — 글자마다 쪼개면 요소가 너무 많아져 스크롤 · 확대가 무거워진다.
+       한 낱말 안에서는 글자 너비 비율이 비슷해 어긋남이 쌓이지 않는다. */
+    const segs = [];
     chars.forEach((ch, k) => {
-      const nat = measureCtx.measureText(ch).width || fsDiv * 0.5, a = Math.max(0, adv[k]);
+      const sp = /\s/.test(ch), last = segs[segs.length - 1];
+      if (last && last.sp === sp) { last.t += ch; last.a += Math.max(0, adv[k]); }
+      else segs.push({ t: ch, a: Math.max(0, adv[k]), sp: sp });
+    });
+    if (segs.length < 2) return;                              // 한 낱말뿐이면 원래대로도 맞는다
+    const frag = document.createDocumentFragment();
+    segs.forEach(g => {
+      const nat = measureCtx.measureText(g.t).width || fsDiv * 0.5 * g.t.length, a = g.a;
       const sp = document.createElement("span");
       sp.className = "g";
-      sp.textContent = ch;
+      sp.textContent = g.t;
       sp.style.width = (nat / fsDiv).toFixed(4) + "em";
       sp.style.marginRight = ((a - nat) / fsDiv).toFixed(4) + "em";
       sp.style.transform = "scaleX(" + (a / nat).toFixed(4) + ")";
@@ -884,6 +954,7 @@ function goFind(i) {
   if (!n) return;
   F.cur = (i % n + n) % n;
   const h = F.hits[F.cur];
+  pageEls[h.page].el.classList.remove("far");          // 멀리 있어 숨겨 둔 면이면 먼저 펼쳐야 자리를 잴 수 있다
   if (window.CSS && CSS.highlights) CSS.highlights.set("fb-find-cur", new Highlight(h.range));
   $("#findCnt").textContent = (F.cur + 1) + " / " + n;
   const st = $("#stage"), sr = st.getBoundingClientRect(), r = h.range.getBoundingClientRect();
@@ -981,9 +1052,10 @@ const fontStyleCss = it => (it.bold ? ";font-weight:700" : "") + (it.italic ? ";
 const pageItems = pi => S.items.filter(x => x.page === pi).sort((a, b) => (a.type === "image" ? 0 : 1) - (b.type === "image" ? 0 : 1));
 const MARK_W = 1.3, MARK_MID = 0.55;      // 교정 표시의 선 굵기, 삭제선이 지나는 높이
 let editingId = null, markEditId = null;
-function render() {
+function render(only) {
   const order = noteOrder();
   pageEls.forEach((pe, pi) => {
+    if (only !== undefined && pi !== only) return;      // 끄는 동안에는 그 면만 다시 그린다
     pe.svg.innerHTML = "";
     /* 고치고 있는 글상자는 지우지 않는다 — 커서가 날아가지 않도록 */
     $$(".fb-text, .fb-note, .fb-badge", pe.html).forEach(n => { if (n.dataset.id !== editingId || n.classList.contains("fb-badge")) n.remove(); });
@@ -1088,6 +1160,7 @@ function render() {
     });
   });
   paintSel();
+  if (only !== undefined) return;
   paintProps();
   renderNotes();
   $("#btnDel").disabled = !S.sel;
@@ -1601,7 +1674,7 @@ $("#pages").addEventListener("pointermove", e => {
       }
     }
   }
-  render();
+  render(Number(drag.pe.el.dataset.i));
 });
 function endDrag() {
   if (!drag) return;
@@ -1888,7 +1961,16 @@ $("#selBar").addEventListener("click", e => {
 document.addEventListener("pointerup", () => setTimeout(showSelBar, 10));
 document.addEventListener("keyup", e => { if (e.shiftKey || e.key === "Shift") showSelBar(); });
 document.addEventListener("selectionchange", () => { if (getSelection().isCollapsed) hideSelBar(); });
-$("#stage").addEventListener("scroll", () => { hideSelBar(); placeItBar(); });
+/* 스크롤할 때마다 자리를 재면 화면이 끊긴다 — 한 화면에 한 번만, 그리고 메뉴가 떠 있을 때만 */
+let scrollRaf = 0;
+$("#stage").addEventListener("scroll", () => {
+  if (scrollRaf) return;
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0;
+    if ($("#selBar").classList.contains("show")) hideSelBar();
+    if (S.sels.length && !ZG.on) placeItBar();
+  });
+}, { passive: true });
 
 /* ============================================================
    이미지 넣기 — 「이미지」 도구로 PC 의 사진을 고르거나, Ctrl+V 로 클립보드의 그림을 붙여 넣는다.
