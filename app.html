@@ -142,6 +142,9 @@ body.tools-off:not(.start) #crMark { left: 8px; }
 .fold svg { width: 15px; height: 15px; }
 #toolsHead { display: flex; align-items: center; margin-bottom: 6px; }
 #toolsHead .t-cap { margin: 0; }
+#keepMode { margin-left: auto; margin-right: 4px; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-muted); cursor: pointer; user-select: none; }
+#keepMode input { margin: 0; width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer; }
+body.tools-off #keepMode { display: none; }
 body.tools-off #tools { width: 54px; padding: 10px 9px; }
 body.tools-off #toolsHead { justify-content: center; }
 body.tools-off #toolsHead .t-cap, body.tools-off #tools .tool .lb, body.tools-off #tools .tool .key, body.tools-off #tools .t-fold { display: none; }
@@ -172,6 +175,7 @@ body.tool-text .page { cursor: text; }
 body.tool-draw .it, body.tool-text .it { pointer-events: none; }
 body.tool-select .it { cursor: move; }
 .fb-text { position: absolute; padding: 2px 4px; line-height: 1.4; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; outline: none; min-height: 1.4em; user-select: none; }
+.fb-fill { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 0; border-radius: 1px; }
 .fb-text.editing { pointer-events: auto !important; user-select: text; cursor: text; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1.5px var(--accent); border-radius: 2px; }
 .fb-note.done, .fb-badge.done { background: #A3A29E !important; }
 .fb-note.done::after, .fb-badge.done::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 1.5px #fff; }
@@ -234,9 +238,7 @@ g.it:hover .mk-bg, g.it.sel .mk-bg { fill-opacity: 1; stroke: currentColor; stro
 #noteCnt.all { background: #DDF3EC; color: var(--ok); }
 #noteCnt { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--bg-hover); font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
 #notes { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
-#sideNote { flex: none; padding: 10px 14px 11px; border-bottom: 1px solid var(--border-soft); background: var(--bg-subtle); font-size: 11.5px; line-height: 1.7; color: var(--text-faint); word-break: keep-all; }
-#sideNote b { color: var(--text-muted); font-weight: 600; }
-body.side-off #sideNote { display: none; }
+#notesEmpty b { color: var(--text-muted); font-weight: 600; }
 #notesEmpty { padding: 26px 14px; text-align: center; font-size: 12.5px; line-height: 1.75; color: var(--text-faint); word-break: keep-all; }
 .note { display: flex; gap: 8px; padding: 9px; border: 1px solid var(--border-soft); border-radius: 8px; background: #fff; }
 .note + .note { margin-top: 8px; }
@@ -354,6 +356,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <div id="main">
     <div id="tools">
       <div id="toolsHead"><div class="t-cap">도구</div>
+        <label id="keepMode" title="켜 두면 항목을 하나 넣은 뒤에도 같은 도구가 유지됩니다. 끄면 [선택] 도구로 돌아갑니다."><input type="checkbox" id="keepTool"><span>연속 모드</span></label>
         <button class="fold" id="foldTools" title="도구 접기 · 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg></button></div>
       <div class="t-grid" id="toolGrid"></div>
       <button id="curColor" title="색 · 굵기 설정 펼치기"></button>
@@ -365,7 +368,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <div class="t-cap">서식</div>
       <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><input id="vWidth" type="text" inputmode="numeric" value="2" title="선 굵기 (1~40) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="width" data-d="1">&#43;</button></span></div>
       <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><input id="vSize" type="text" inputmode="numeric" value="14" title="글자 크기 (8~72) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="size" data-d="1">&#43;</button></span></div>
-      <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button><button id="btnFill" title="글상자 배경 — 고른 색을 연하게 칠합니다"><span class="fill-ic">가</span></button></span></div>
+      <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button><button id="btnFill" title="배경 — 글상자 · 수정 · 삽입 내용의 글자 뒤에 글자색을 옅게 깝니다"><span class="fill-ic">가</span></button></span></div>
       <div class="num-row"><label>테두리</label><span class="seg"><button id="btnBorder" title="글상자 · 이미지 테두리 — 색은 [색], 두께는 [선 굵기]를 따릅니다"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg></button></span></div>
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
@@ -385,7 +388,6 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
         <button class="fold" id="openSide" title="확인 목록 펼치기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg></button>
         <span id="railCnt" title="확인 목록 펼치기">0</span>
       </div>
-      <div id="sideNote">목록의 내용과 확인 여부는 <b>작업 파일(HTML)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>
       <div id="notes"></div>
     </div>
   </div>
@@ -493,12 +495,12 @@ function addScreenFont(bold) {
 }
 
 /* ---------- 상태 ---------- */
-const COLORS = ["#E03E3E", "#D9730D", "#DFAB01", "#0F7B6C", "#2383E2", "#6940A5", "#37352F", "#787774", "#FFFFFF", "#FFE14D"];
+const COLORS = ["#E03E3E", "#D9730D", "#DFAB01", "#0F7B6C", "#2383E2", "#6940A5", "#37352F", "#787774", "#FFFFFF", "#FFE14D", "#7CE38B"];
 const isHex = c => typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c);
-/* 글상자 배경 — 글자색을 흰색에 섞은 연한 색 (파랑 → 연파랑) */
-const TINT = 0.14;
-const tintRgb = c => { const n = parseInt((isHex(c) ? c : "#E03E3E").slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(255 - (255 - v) * TINT)); };
-const tint = c => "rgb(" + tintRgb(c).join(",") + ")";
+/* 글상자 배경 — 글자색을 옅게(반투명) 깐다 (파랑 → 연파랑). 뒤에 있는 문서 내용이 비쳐 보인다 */
+const TINT = 0.18;
+const hexRgb = c => { const n = parseInt((isHex(c) ? c : "#E03E3E").slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const tint = c => "rgba(" + hexRgb(c).join(",") + "," + TINT + ")";
 const TOOLS = [
   { v: "select", label: "선택", key: "V", icon: '<path d="M5 3l14 8-6 2-2 6z"/>' },
   { v: "text", label: "글상자", key: "T", icon: '<polyline points="5 7 5 5 19 5 19 7"/><path d="M12 5v14"/><path d="M9 19h6"/>' },
@@ -1090,11 +1092,22 @@ const inList = it => it.type === "note" || !!it.listed;
 function badgePos(it) {
   if (it.type === "note") return [it.x, it.y];
   if (it.type === "line" || it.type === "arrow") return [it.x1, it.y1];
-  /* 교정 표시는 글자를 가리지 않도록 그 줄의 왼쪽 여백에 둔다 (종이 교정지의 여백 번호처럼) */
-  if (it.type === "mark") { const r = it.rects[0]; return [Math.max(14, Math.min(r[0] - 14, 30)), r[1] + r[3] / 2]; }
+  /* 교정 표시는 표시한 글자 바로 왼쪽에 (글상자의 번호와 같은 자리 — 위에 적힌 수정 · 삽입 내용을 가리지 않도록) */
+  if (it.type === "mark") { const r = it.rects[0]; return [r[0] - 11, r[1] + r[3] / 2]; }
   if (it.type === "text") return [it.x - 11, it.y + 2 + it.size * 0.7];     // 글상자 첫 줄 왼쪽에
   const b = bbox(it);
   return [b.x, b.y];
+}
+/* 한 면의 번호 자리 — 의견은 놓은 자리 그대로, 나머지는 번호끼리 겹치면 오른쪽으로 비껴 놓는다 */
+function badgeSpots(pi, order) {
+  const out = {}, placed = [];
+  order.filter(x => x.page === pi && x.type === "note").forEach(it => { const p = badgePos(it); out[it.id] = p; placed.push(p); });
+  order.filter(x => x.page === pi && x.type !== "note").forEach(it => {
+    const p = badgePos(it).slice();
+    for (let n = 0; n < 15 && placed.some(q => Math.abs(q[0] - p[0]) < 21 && Math.abs(q[1] - p[1]) < 21); n++) p[0] += 22;
+    out[it.id] = p; placed.push(p);
+  });
+  return out;
 }
 function noteOrder() {
   return S.items.filter(inList).map(it => ({ it: it, p: badgePos(it) }))
@@ -1161,9 +1174,15 @@ function render(only) {
         d.className = "fb-text it";
         d.dataset.id = it.id;
         d.style.cssText = "left:" + it.x + "px;top:" + it.y + "px;width:" + it.w + "px;font-size:" + it.size + "px;color:" + it.color + fontStyleCss(it) +
-          (it.fill ? ";background:" + tint(it.color) : "") +
+
           (it.border ? ";outline:" + it.width + "px solid " + it.color + ";outline-offset:-" + (it.width / 2) + "px" : "");
-        d.textContent = it.text;
+        if (it.fill) {
+          /* 배경은 글자가 있는 부분에만 — 줄마다 글자 길이만큼 */
+          const sp = document.createElement("span");
+          sp.className = "fb-fill"; sp.style.background = tint(it.color);
+          sp.textContent = it.text;
+          d.appendChild(sp);
+        } else d.textContent = it.text;
         pe.html.appendChild(d);
         return;
       }
@@ -1193,9 +1212,8 @@ function render(only) {
         if (it.text && it.id !== markEditId) {
           /* 글자 뒤에 바탕을 깐다 — 문서의 글자와 겹쳐도 읽히도록 */
           const L = markLayout(it, screenMeasure(it.size, it.bold, it.italic));
-          const bx = Math.min.apply(null, L.map(l => l.x)) - 2, bw = Math.max.apply(null, L.map(l => l.x + l.w)) - bx + 2;
-          const by = L[0].y - it.size * 0.95, bh = L[L.length - 1].y + it.size * 0.25 - by;
-          g.appendChild(el("rect", { "class": "mk-bg", x: bx, y: by, width: bw, height: bh, rx: 1.5 }));
+          /* 줄마다 글자 길이만큼 — 기본은 반투명한 흰 바탕, [배경]을 켜면 글자색을 옅게 */
+          L.forEach(l => { if (l.text) g.appendChild(el("rect", Object.assign({ "class": "mk-bg", x: l.x - 2, y: l.y - it.size * 0.95, width: l.w + 4, height: it.size * 1.2, rx: 1.5 }, it.fill ? { style: "fill:" + it.color + ";fill-opacity:" + TINT } : {}))); });
           L.forEach(l => {
             const t = el("text", { "class": "mk-text", x: l.x, y: l.y, "font-size": it.size, fill: it.color });
             if (it.bold) t.setAttribute("font-weight", 700);
@@ -1237,8 +1255,9 @@ function render(only) {
       }
       pe.svg.appendChild(g);
     });
+    const spots = badgeSpots(pi, order);
     S.items.filter(x => x.page === pi && x.listed && x.type !== "note").forEach(it => {
-      const p = badgePos(it), d = document.createElement("div");
+      const p = spots[it.id] || badgePos(it), d = document.createElement("div");
       d.className = "fb-badge it" + (S.sels.indexOf(it.id) >= 0 ? " sel" : "") + (it.done ? " done" : "");
       d.dataset.id = it.id;
       d.style.cssText = "left:" + p[0] + "px;top:" + p[1] + "px;background:" + badgeColor(it);
@@ -1303,7 +1322,7 @@ function renderNotes() {
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
   if (!order.length) {
-    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.</div>';
+    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.<br><br>목록의 내용과 확인 여부는 <b>작업 파일(HTML)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>';
     return;
   }
   const shown = order.filter(x => !onlyOpen || !x.done);
@@ -1389,7 +1408,7 @@ try {
     if (p.ink && isHex(p.ink.color)) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
     if (p.hlp && isHex(p.hlp.color)) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
     if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
-    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border; S.fill = !!p.fill;
+    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border; S.fill = !!p.fill; S.keep = !!p.keep;
     if (isHex(p.hlMark)) S.hlMark = p.hlMark;
     if (Array.isArray(p.custom)) S.custom = S.custom.map((x, i) => isHex(p.custom[i]) ? p.custom[i].toUpperCase() : null);
     S.customOpen = !!p.customOpen;
@@ -1398,8 +1417,16 @@ try {
 } catch (e) {}
 function savePrefs() {
   if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border, fill: !!S.fill, hlMark: S.hlMark, custom: S.custom, customOpen: !!S.customOpen })); } catch (e) {}
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border, fill: !!S.fill, keep: !!S.keep, hlMark: S.hlMark, custom: S.custom, customOpen: !!S.customOpen })); } catch (e) {}
 }
+/* 연속 모드가 꺼져 있으면, 항목을 하나 넣은 뒤 [선택] 도구로 돌아가고 넣은 항목을 고른 상태로 둔다 */
+function afterInsert(id) {
+  if (S.keep || S.tool === "select") return;
+  setTool("select");
+  if (id && S.items.some(x => x.id === id)) { S.sel = id; render(); }
+}
+$("#keepTool").checked = !!S.keep;
+$("#keepTool").addEventListener("change", e => { S.keep = e.target.checked; savePrefs(); e.target.blur(); });
 function setTool(t) {
   if (editingId) endEdit();
   const wasHl = S.tool === "hl";
@@ -1496,12 +1523,12 @@ function boxSel() {
   const list = selItems();
   return list.length && list.every(x => x.type === "text" || x.type === "image") ? list : [];
 }
-/* 배경을 적용할 수 있는 항목 — 입력 중인 글상자, 또는 고른 항목이 모두 글상자일 때 */
+/* 배경을 적용할 수 있는 항목 — 입력 중인 글상자 · 수정 · 삽입 내용, 또는 고른 항목이 모두 그런 항목일 때 */
 function textSel() {
-  const ed = editingId && S.items.find(x => x.id === editingId);
+  const eid = editingId || markEditId, ed = eid && S.items.find(x => x.id === eid);
   if (ed) return [ed];
   const list = selItems();
-  return list.length && list.every(x => x.type === "text") ? list : [];
+  return list.length && list.every(x => x.type === "text" || (x.type === "mark" && (x.kind === "fix" || x.kind === "ins"))) ? list : [];
 }
 function paintProps() {
   const v = shownProps();
@@ -1595,7 +1622,7 @@ $("#btnFill").onclick = () => {
   const v = !shownProps().fill;
   S.fill = v; savePrefs();
   const set = x => { if (v) x.fill = true; else delete x.fill; };
-  if (editingId && liveEdit(set)) { paintProps(); return; }
+  if ((editingId || markEditId) && liveEdit(set)) { paintProps(); return; }
   const list = textSel();
   if (list.length) mutate(() => list.forEach(set));
   paintProps();
@@ -1658,7 +1685,6 @@ function liveEdit(fn) {
   if (el) {
     el.style.color = it.color;
     if (editingId) {
-      el.style.background = it.fill ? tint(it.color) : "";
       el.style.outline = it.border ? it.width + "px solid " + it.color : "";
       el.style.outlineOffset = it.border ? "-" + (it.width / 2) + "px" : "";
     }
@@ -1683,6 +1709,7 @@ function startEdit(id) {
   if (!it || !d) return;
   editingId = id;
   d._before = sig();
+  d.textContent = it.text;                 // 배경용 감싸개를 걷어 내고 꾸밈 없는 글로 입력받는다
   d.classList.add("editing");
   /* "plaintext-only" 는 쓰지 않는다 — 한글 입력기의 한자 · 특수 문자 변환 창이 뜨지 않는 일이 있다.
      꾸밈 없는 글만 들어오도록 붙여 넣기와 줄 바꿈을 직접 다룬다. */
@@ -1730,6 +1757,7 @@ function endEdit() {
     if (!wasNew) pushUndo(d._isNew ? d._newBefore : before);
   } else if (d._isNew && text.trim()) pushUndo(d._newBefore);
   render();
+  if (d._isNew && S.tool === "text") afterInsert(text.trim() ? id : null);
 }
 
 /* ---------- 마우스 ---------- */
@@ -1819,6 +1847,7 @@ $("#pages").addEventListener("pointerdown", e => {
       S.sel = it.id;
     });
     document.body.classList.remove("side-off");      // 의견을 넣으면 목록을 펼쳐 바로 입력하게 한다
+    afterInsert(it.id);
     setTimeout(() => { const ta = $('textarea[data-note="' + it.id + '"]'); if (ta) { ta.scrollIntoView({ block: "nearest" }); ta.focus(); } }, 30);
     return;
   }
@@ -1894,6 +1923,7 @@ function endDrag() {
   }
   if (sig() !== d.before) pushUndo(d.before);
   render();
+  if (d.kind === "draw") afterInsert(it.id);
 }
 $("#pages").addEventListener("pointerup", endDrag);
 $("#pages").addEventListener("pointercancel", endDrag);
@@ -2129,7 +2159,7 @@ function addMarks(kind, pages, src) {
     if (kind === "ins" && n) return;                      // 삽입은 선택한 자리의 맨 앞 한 곳에만
     const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
     if (src && !n && kind !== "ins") it.src = src;
-    if (typed && !n) { it.text = ""; it.size = S.size; if (S.bold) it.bold = true; if (S.italic) it.italic = true; }
+    if (typed && !n) { it.text = ""; it.size = S.size; if (S.bold) it.bold = true; if (S.italic) it.italic = true; if (S.fill) it.fill = true; }
     S.items.push(it);
     made.push(it);
   });
@@ -2510,17 +2540,22 @@ async function exportPdf(withList) {
         else if (it.type === "pen") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it);
         else if (it.type === "hl") stroke(it.pts.map((p, i) => [i ? "L" : "M", p[0], p[1]]), it, { borderOpacity: 0.38, borderLineCap: LineCapStyle.Butt, blendMode: BlendMode.Multiply });
         else if (it.type === "text") {
-          if (it.fill) {
-            const bx = bbox(it), t = tintRgb(it.color);
-            fill([["M", bx.x, bx.y], ["L", bx.x + bx.w, bx.y], ["L", bx.x + bx.w, bx.y + bx.h], ["L", bx.x, bx.y + bx.h], ["Z"]], rgb(t[0] / 255, t[1] / 255, t[2] / 255));
-          }
           if (it.border) {
             const bx = bbox(it), hw = it.width / 2;
             stroke([["M", bx.x + hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + hw], ["L", bx.x + bx.w - hw, bx.y + bx.h - hw], ["L", bx.x + hw, bx.y + bx.h - hw], ["Z"]], it, { borderLineCap: LineCapStyle.Butt });
           }
           const lh = it.size * 1.4, base = (lh - (asc + desc) * it.size) / 2 + asc * it.size;
           const F = fontOf(it);
-          wrapText(it.text, F, it.size, it.w - 8).forEach((ln, i) => { if (ln) text(ln, it.x + 4, it.y + 2 + i * lh + base, it.size, F, col(it.color), it.italic); });
+          const lines = wrapText(it.text, F, it.size, it.w - 8);
+          if (it.fill) {        // 배경 — 줄마다 글자 길이만큼, 반투명하게
+            const h = it.size * 1.2;
+            lines.forEach((ln, i) => {
+              if (!ln) return;
+              const x = it.x + 4, w = F.widthOfTextAtSize(ln, it.size), y = it.y + 2 + i * lh + (lh - h) / 2;
+              pg.drawSvgPath(path([["M", x, y], ["L", x + w, y], ["L", x + w, y + h], ["L", x, y + h], ["Z"]]), { x: 0, y: 0, color: col(it.color), opacity: TINT, borderWidth: 0 });
+            });
+          }
+          lines.forEach((ln, i) => { if (ln) text(ln, it.x + 4, it.y + 2 + i * lh + base, it.size, F, col(it.color), it.italic); });
         }
         else if (it.type === "mark") {
           const ink = { color: it.color, width: MARK_W };
@@ -2533,16 +2568,19 @@ async function exportPdf(withList) {
           if (it.kind === "ins") stroke([["M", r0[0] - 3.5, r0[1] - 1], ["L", r0[0], r0[1] + 4], ["L", r0[0] + 3.5, r0[1] - 1]], ink);
           if (it.text) {
             const F = fontOf(it), L = markLayout(it, str => F.widthOfTextAtSize(str, it.size));
-            const x1 = Math.min.apply(null, L.map(l => l.x)) - 2, x2 = Math.max.apply(null, L.map(l => l.x + l.w)) + 2;
-            const y1 = L[0].y - asc * it.size - 0.5, y2 = L[L.length - 1].y + desc * it.size + 0.5;
-            pg.drawSvgPath(path([["M", x1, y1], ["L", x2, y1], ["L", x2, y2], ["L", x1, y2], ["Z"]]), { x: 0, y: 0, color: rgb(1, 1, 1), opacity: 0.8, borderWidth: 0 });
+            L.forEach(l => {
+              if (!l.text) return;
+              const x1 = l.x - 2, x2 = l.x + l.w + 2, y1 = l.y - asc * it.size - 0.5, y2 = l.y + desc * it.size + 0.5;
+              pg.drawSvgPath(path([["M", x1, y1], ["L", x2, y1], ["L", x2, y2], ["L", x1, y2], ["Z"]]), { x: 0, y: 0, color: it.fill ? col(it.color) : rgb(1, 1, 1), opacity: it.fill ? TINT : 0.8, borderWidth: 0 });
+            });
             L.forEach(l => { if (l.text) text(l.text, l.x, l.y, it.size, F, col(it.color), it.italic); });
           }
         }
       });
       /* 번호 — 다른 표시보다 위에 */
+      const spots = badgeSpots(pi, order);
       S.items.filter(x => x.page === pi && inList(x)).forEach(it => {
-        const p = badgePos(it), r = it.type === "note" ? 11 : 10;
+        const p = spots[it.id] || badgePos(it), r = it.type === "note" ? 11 : 10;
         const no = String(order.indexOf(it) + 1), sz = it.type === "note" ? (no.length > 2 ? 8.5 : 11) : (no.length > 2 ? 8 : 10);
         fill(oval(p[0], p[1], r, r), col(badgeColor(it)));
         text(no, p[0] - helv.widthOfTextAtSize(no, sz) / 2, p[1] + sz * 0.36, sz, helv, rgb(1, 1, 1));
