@@ -1234,13 +1234,19 @@ function setTool(t) {
   if (t !== "select" && S.sel) { S.sel = null; render(); }
   paintProps();
 }
-/* 왼쪽 칸에는 내가 정한 값을 보인다 — 항목을 고르기만 해서는 바뀌지 않는다.
-   다만 글상자 · 수정 · 삽입 내용을 입력하는 중에는 그 항목의 색 · 글자 크기를 보인다 (지금 고치고 있는 것과 맞도록).
-   색 · 굵기 · 크기를 누르면 고른(입력 중인) 항목에 적용되고, 새 기본값으로도 기억된다. */
+/* 왼쪽 칸에 보일 값
+   · 항목을 하나 고르면 그 항목의 글자 크기 · 선 굵기를 보인다 (색은 내가 정한 색 그대로 — 고르기만 해서 색 칸이 바뀌면 헷갈린다)
+   · 글상자 · 수정 · 삽입 내용을 입력하는 중에는 색까지 그 항목의 값을 보인다
+   · 색 · 굵기 · 크기를 누르면 고른(입력 중인) 항목에 적용되고, 새 기본값으로도 기억된다. */
 function shownProps() {
-  const id = editingId || markEditId, it = id && S.items.find(x => x.id === id);
-  if (it) return { color: it.color, width: S.width, size: it.size };
-  return { color: S.color, width: S.width, size: S.size };
+  const eid = editingId || markEditId, ed = eid && S.items.find(x => x.id === eid);
+  const it = ed || (S.sels.length === 1 ? S.items.find(x => x.id === S.sel) : null);
+  const hasSize = it && it.size && (it.type === "text" || it.type === "mark");
+  return {
+    color: ed ? ed.color : S.color,
+    width: it && it.width ? it.width : S.width,
+    size: hasSize ? it.size : S.size
+  };
 }
 function paintProps() {
   const v = shownProps();
