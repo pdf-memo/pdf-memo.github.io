@@ -3,7 +3,7 @@
  *  · 이 사이트의 파일   : 늘 새로 받아 보고, 받지 못하면 받아 둔 것을 쓴다 (고친 내용이 바로 반영된다)
  *  · cdn.jsdelivr.net  : 판 번호가 박힌 라이브러리·글꼴이라 받아 둔 것을 먼저 쓴다
  */
-const CACHE = "pdf-memo-v2";
+const CACHE = "pdf-memo-v3";
 const CORE = ["./", "./index.html", "./app.html", "./shot.png", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./favicon.ico"];
 const LIBS = [
   "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",

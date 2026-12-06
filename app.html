@@ -68,7 +68,7 @@ body.start #top, body.start #main { display: none; }
 /* 사용 안내는 남는 높이 안에서만 스크롤한다 — 아래 버전 표시와 겹치지 않도록 */
 #tools > .t-fold { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #tools > .t-fold > * { flex: none; }
-#tools > .t-fold > .guide { flex: 0 1 auto; min-height: 72px; overflow-y: auto; padding: 2px 4px 8px 0; margin-right: -4px;
+#tools > .t-fold > .guide { flex: 0 1 auto; min-height: 72px; overflow-y: auto; padding: 2px 4px 8px 16px; margin-right: -4px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent); }
 .guide::-webkit-scrollbar { width: 6px; }
 .guide::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -98,10 +98,13 @@ body.start #top, body.start #main { display: none; }
 .seg button + button { border-left: 1px solid var(--border-soft); }
 .seg button:hover { background: var(--bg-hover); }
 .seg button.on { background: var(--accent-bg); color: var(--accent-hover); }
+.seg button:disabled { color: var(--text-faint, #b4b3ae); background: transparent; cursor: default; }
+.seg button svg { width: 16px; height: 16px; vertical-align: -3px; }
 .num input:focus { background: #fff; box-shadow: 0 0 0 1.5px var(--accent); }
 .num-row + .num-row { margin-top: 6px; }
 #btnDel { width: 100%; margin-top: 16px; color: var(--danger); }
-.guide { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; margin: 0; font-size: 12px; line-height: 1.55; word-break: keep-all; }
+.guide { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.6; color: var(--text-muted); word-break: keep-all; }
+.guide li + li { margin-top: 6px; }
 .guide dt { font-weight: 700; color: var(--text-muted); white-space: nowrap; }
 .guide dd { margin: 0; color: var(--text-faint); }
 .guide-more { flex: none; display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--accent-hover); text-decoration: none; }
@@ -346,16 +349,13 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <div class="num-row"><label>선 굵기</label><span class="num"><button data-k="width" data-d="-1">&#8722;</button><input id="vWidth" type="text" inputmode="numeric" value="2" title="선 굵기 (1~40) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="width" data-d="1">&#43;</button></span></div>
       <div class="num-row"><label>글자 크기</label><span class="num"><button data-k="size" data-d="-1">&#8722;</button><input id="vSize" type="text" inputmode="numeric" value="14" title="글자 크기 (8~72) — 입력한 뒤 Enter, 방향키 ↑↓로도 조절" autocomplete="off"><button data-k="size" data-d="1">&#43;</button></span></div>
       <div class="num-row"><label>글자 모양</label><span class="seg"><button id="btnBold" title="굵게 (Ctrl+B)"><b>가</b></button><button id="btnItalic" title="기울임 (Ctrl+I)"><i>가</i></button></span></div>
+      <div class="num-row"><label>테두리</label><span class="seg"><button id="btnBorder" title="글상자 · 이미지 테두리 — 색은 [색], 두께는 [선 굵기]를 따릅니다"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg></button></span></div>
       <button class="btn" id="btnDel" disabled>선택한 항목 삭제</button>
       <div class="t-cap">사용 안내</div>
-      <dl class="guide">
-        <dt>교정</dt><dd>[선택] 도구로 글자를 끌어 선택</dd>
-        <dt>수정</dt><dd>항목을 두 번 클릭</dd>
-        <dt>줄 바꿈</dt><dd><kbd>Shift</kbd> + <kbd>Enter</kbd></dd>
-        <dt>목록</dt><dd>항목 선택 후 「목록에 추가」</dd>
-        <dt>삭제</dt><dd>항목 선택 후 <kbd>Delete</kbd></dd>
-        <dt>취소</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd></dd>
-      </dl>
+      <ul class="guide">
+        <li>텍스트의 수정 · 삽입 · 삭제 등 교정이 필요한 경우, [선택] 도구로 해당 텍스트를 드래그합니다.</li>
+        <li>[의견] 도구를 활용하여 원하는 위치를 클릭하면 번호가 표시되며, 오른쪽 확인 목록에 의견을 입력합니다.</li>
+      </ul>
       <a class="guide-more" href="index.html#keys" target="_blank" rel="noopener">자세한 사용법 확인하기 ›</a>
       </div>
     </div>
@@ -402,11 +402,10 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="ins" title="선택한 위치 앞에 삽입할 내용을 표시">삽입</button>
 </div>
 <a id="crTerms" href="index.html#license" target="_blank" rel="noopener">저작권 및 이용 조건</a>
-<div id="crMark"><span class="cr-ver">v1.0.0</span><a class="cr-own" href="index.html" target="_blank" rel="noopener" title="PDF 메모 소개 페이지">&copy; 2026 Sani. All rights reserved.</a></div>
+<div id="crMark"><span class="cr-ver">v1.1.0</span><a class="cr-own" href="index.html" target="_blank" rel="noopener" title="PDF 메모 소개 페이지">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
   <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">목록에 추가</button>
-  <button data-k="border" title="글상자 · 이미지에 테두리를 넣습니다. 색은 [색], 두께는 [선 굵기]를 따릅니다">테두리 넣기</button>
   <span class="sep"></span>
   <button data-k="del" title="선택한 항목 삭제 (Delete)">삭제</button>
 </div>
@@ -460,6 +459,13 @@ function ensureWorker() {
   return workerP;
 }
 const SVGNS = "http://www.w3.org/2000/svg";
+/* 누른 글쇠의 영문 글자 — 한글 입력 상태(특히 macOS)에서는 e.key 가 'ㅍ' 처럼 한글로 오므로,
+   영문 글자가 아니면 자판 위치(e.code: KeyP)로 판단한다 */
+const keyLetter = e => {
+  const k = (e.key || "").toLowerCase();
+  if (/^[a-z]$/.test(k)) return k;
+  return /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : k;
+};
 
 /* 화면과 PDF 의 글자 너비가 같도록 같은 글꼴을 화면에도 쓴다 */
 /* 확인을 거친 글꼴 파일을 화면용으로도 같이 쓴다 (PDF 내보내기와 한 번만 내려받는다) */
@@ -1040,7 +1046,7 @@ $("#findIn").addEventListener("keydown", e => {
   else if (e.key === "Escape") { e.preventDefault(); closeFind(); }
 });
 document.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && (e.key === "f" || e.key === "F") && !document.body.classList.contains("start") && !$("#ovl").classList.contains("show")) { e.preventDefault(); openFind(); }
+  if ((e.ctrlKey || e.metaKey) && keyLetter(e) === "f" && !document.body.classList.contains("start") && !$("#ovl").classList.contains("show")) { e.preventDefault(); openFind(); }
 }, true);
 
 /* ---------- 항목 그리기 ---------- */
@@ -1358,13 +1364,13 @@ try {
     if (p.ink && COLORS.indexOf(p.ink.color) >= 0) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
     if (p.hlp && COLORS.indexOf(p.hlp.color) >= 0) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
     if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
-    S.bold = !!p.bold; S.italic = !!p.italic;
+    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border;
     S.color = S.ink.color; S.width = S.ink.width;
   }
 } catch (e) {}
 function savePrefs() {
   if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic })); } catch (e) {}
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border })); } catch (e) {}
 }
 function setTool(t) {
   if (editingId) endEdit();
@@ -1393,8 +1399,17 @@ function shownProps() {
     width: it && it.width ? it.width : S.width,
     size: hasSize ? it.size : S.size,
     bold: hasSize ? !!it.bold : !!S.bold,
-    italic: hasSize ? !!it.italic : !!S.italic
+    italic: hasSize ? !!it.italic : !!S.italic,
+    border: boxSel().length ? boxSel().every(x => x.border) : !!S.border,
+    borderOn: boxSel().length > 0 || S.tool === "text" || S.tool === "image"
   };
+}
+/* 테두리를 적용할 수 있는 항목 — 입력 중인 글상자, 또는 고른 항목이 모두 글상자 · 이미지일 때 */
+function boxSel() {
+  const ed = editingId && S.items.find(x => x.id === editingId);
+  if (ed) return [ed];
+  const list = selItems();
+  return list.length && list.every(x => x.type === "text" || x.type === "image") ? list : [];
 }
 function paintProps() {
   const v = shownProps();
@@ -1405,6 +1420,8 @@ function paintProps() {
   if (document.activeElement !== $("#vSize")) $("#vSize").value = v.size;
   $("#btnBold").classList.toggle("on", v.bold);
   $("#btnItalic").classList.toggle("on", v.italic);
+  $("#btnBorder").classList.toggle("on", v.borderOn && v.border);
+  $("#btnBorder").disabled = !v.borderOn;
 }
 (() => {
   const g = $("#toolGrid");
@@ -1460,6 +1477,21 @@ function toggleStyle(k) {
   if (list.length) mutate(() => list.forEach(it => { if (v) it[k] = true; else delete it[k]; }));
   paintProps();
 }
+function setBorder(x, on) {
+  if (!on) { delete x.border; return; }
+  x.border = true;
+  if (!x.width) x.width = S.width > 8 ? 2 : S.width;
+  if (!x.color) x.color = S.color;
+}
+$("#btnBorder").addEventListener("mousedown", e => e.preventDefault());
+$("#btnBorder").onclick = () => {
+  const v = !shownProps().border;
+  S.border = v; savePrefs();
+  if (editingId && liveEdit(it => setBorder(it, v))) { paintProps(); return; }
+  const list = boxSel();
+  if (list.length) mutate(() => list.forEach(x => setBorder(x, v)));
+  paintProps();
+};
 ["#btnBold", "#btnItalic"].forEach((q, n) => {
   $(q).addEventListener("mousedown", e => e.preventDefault());          // 입력 중인 글상자 · 수정 칸이 닫히지 않도록
   $(q).onclick = () => toggleStyle(n ? "italic" : "bold");
@@ -1549,9 +1581,9 @@ function startEdit(id) {
   d.onkeydown = e => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키는 건드리지 않는다
-    if ((e.ctrlKey || e.metaKey) && /^[biu]$/i.test(e.key)) {          // 일부만 굵게 하는 브라우저 기본 동작 대신, 글상자 전체에 건다
+    if ((e.ctrlKey || e.metaKey) && /^[biu]$/.test(keyLetter(e))) {          // 일부만 굵게 하는 브라우저 기본 동작 대신, 글상자 전체에 건다
       e.preventDefault();
-      if (/b/i.test(e.key)) toggleStyle("bold"); else if (/i/i.test(e.key)) toggleStyle("italic");
+      if (keyLetter(e) === "b") toggleStyle("bold"); else if (keyLetter(e) === "i") toggleStyle("italic");
       return;
     }
     /* Enter 는 입력 완료, Shift+Enter · Ctrl+Enter 는 줄 바꿈 (수정 · 삽입 내용과 같은 규칙) */
@@ -1655,6 +1687,7 @@ $("#pages").addEventListener("pointerdown", e => {
     const it = { id: newId(), type: "text", page: pi, x: pos[0], y: pos[1] - S.size * 0.7, w: Math.min(220, S.pages[pi].w - pos[0] - 6), text: "", size: S.size, color: S.color };
     if (S.bold) it.bold = true;
     if (S.italic) it.italic = true;
+    if (S.border) setBorder(it, true);
     if (it.w < 60) { it.x = Math.max(0, S.pages[pi].w - 66); it.w = 60; }
     S.items.push(it);
     S.sel = it.id;
@@ -1858,7 +1891,7 @@ function editMark(it, fresh, before) {
   inp.onkeydown = e => {
     e.stopPropagation();
     if (e.isComposing || e.keyCode === 229) return;          // 입력기가 쓰는 키(한자 · 특수 문자 고르기)는 건드리지 않는다
-    if ((e.ctrlKey || e.metaKey) && /^[bi]$/i.test(e.key)) { e.preventDefault(); toggleStyle(/b/i.test(e.key) ? "bold" : "italic"); return; }
+    if ((e.ctrlKey || e.metaKey) && /^[bi]$/.test(keyLetter(e))) { e.preventDefault(); toggleStyle(keyLetter(e) === "b" ? "bold" : "italic"); return; }
     if (e.key === "Enter" && (e.shiftKey || e.ctrlKey || e.metaKey)) {   // 줄 바꿈
       e.preventDefault();
       const a = inp.selectionStart, b2 = inp.selectionEnd;
@@ -1872,7 +1905,7 @@ function editMark(it, fresh, before) {
   inp.onblur = finish;
   setTimeout(() => { inp.focus(); inp.select(); }, 0);
 }
-/* 항목을 선택하면 그 아래에 작은 메뉴를 띄운다 — 내용 수정 · 목록 · 테두리 · 삭제 */
+/* 항목을 선택하면 그 아래에 작은 메뉴를 띄운다 — 내용 수정 · 목록 · 삭제 */
 function placeItBar() {
   const bar = $("#itBar"), it = S.items.find(x => x.id === S.sel), pe = it && pageEls[it.page];
   const list = selItems(), others = list.filter(x => x.type !== "note");
@@ -1883,12 +1916,6 @@ function placeItBar() {
   const lb = $('#itBar [data-k="list"]');
   lb.textContent = allIn ? "목록에서 제외" : "목록에 추가";
   lb.dataset.on = allIn ? "1" : "";
-  /* 테두리 — 글상자 · 이미지만 */
-  const boxes = list.filter(x => x.type === "text" || x.type === "image"), bb = $('#itBar [data-k="border"]');
-  bb.hidden = !boxes.length || boxes.length !== list.length;
-  const allB = boxes.length && boxes.every(x => x.border);
-  bb.textContent = allB ? "테두리 빼기" : "테두리 넣기";
-  bb.dataset.on = allB ? "1" : "";
   const b = bbox(it), pr = pe.el.getBoundingClientRect(), sr = $("#stage").getBoundingClientRect();
   const x = pr.left + b.x * S.zoom, y = pr.top + (b.y + b.h) * S.zoom + 8;
   if (y < sr.top || y > sr.bottom - 20) { bar.classList.remove("show"); return; }
@@ -1902,16 +1929,6 @@ $("#itBar").addEventListener("click", e => {
   if (!b || !it) return;
   const k = b.dataset.k;
   if (k === "del") removeSel();
-  else if (k === "border") {
-    const off = b.dataset.on === "1";
-    mutate(() => selItems().forEach(x => {
-      if (x.type !== "text" && x.type !== "image") return;
-      if (off) { delete x.border; return; }
-      x.border = true;
-      if (!x.width) x.width = S.width > 8 ? 2 : S.width;
-      if (!x.color) x.color = S.color;
-    }));
-  }
   else if (k === "list") {
     const off = b.dataset.on === "1";
     mutate(() => selItems().forEach(x => { if (x.type === "note") return; if (off) { delete x.listed; delete x.done; } else x.listed = true; }));
@@ -2100,6 +2117,7 @@ async function insertImage(file) {
     let it;
     mutate(() => {
       it = { id: newId(), type: "image", page: pi, x: x, y: y, w: w, h: h, src: img.src };
+      if (S.border) setBorder(it, true);
       S.items.push(it);
       S.sel = it.id;
     });
@@ -2186,11 +2204,11 @@ document.addEventListener("keydown", e => {
   if ($("#ovl").classList.contains("show") || document.body.classList.contains("start")) return;
   const tag = (e.target.tagName || "").toLowerCase();
   if (tag === "textarea" || tag === "input" || e.target.isContentEditable) return;
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-  if (mod && (e.key === "y" || e.key === "Y")) { e.preventDefault(); redo(); return; }
-  if (mod && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveWork(); return; }
-  if (mod && /^[bi]$/i.test(e.key)) { e.preventDefault(); toggleStyle(/b/i.test(e.key) ? "bold" : "italic"); return; }
+  const mod = e.ctrlKey || e.metaKey, L = keyLetter(e);
+  if (mod && L === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if (mod && L === "y") { e.preventDefault(); redo(); return; }
+  if (mod && L === "s") { e.preventDefault(); saveWork(); return; }
+  if (mod && (L === "b" || L === "i")) { e.preventDefault(); toggleStyle(L === "b" ? "bold" : "italic"); return; }
   if (mod) return;
   if (e.key === "Delete" || e.key === "Backspace") { if (S.sel) { e.preventDefault(); removeSel(); } return; }
   if (e.key === "Escape") { if (S.sel) { S.sel = null; render(); } else setTool("select"); return; }
@@ -2203,7 +2221,7 @@ document.addEventListener("keydown", e => {
     mutate(() => { selItems().forEach(x => shiftItem(x, JSON.parse(JSON.stringify(x)), dx, dy)); });
     return;
   }
-  const t = TOOLS.find(x => x.key.toLowerCase() === e.key.toLowerCase());
+  const t = TOOLS.find(x => x.key.toLowerCase() === L);
   if (t) { if (t.v === "image") pickImage(); else setTool(t.v); }
 });
 $("#stage").addEventListener("wheel", e => {
