@@ -88,7 +88,7 @@ body.start #top, body.start #main { display: none; }
 #swatches, #swCustom { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 #swCustom { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-soft); }
 #swCustom[hidden] { display: none; }
-#swPick { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#swPick { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .sw.more, .sw.empty { display: flex; align-items: center; justify-content: center; background: #fff; color: var(--text-faint); }
 .sw.more svg, .sw.empty svg { width: 55%; height: 55%; }
 .sw.more:hover, .sw.empty:hover { color: var(--accent); }
@@ -1505,20 +1505,22 @@ function paintCustom() {
       b.className = "sw"; b.dataset.c = c; b.style.background = c;
       b.title = c + " — 두 번 클릭: 색 바꾸기 · 오른쪽 클릭: 비우기";
       b.onclick = () => applyColor(c);
-      b.ondblclick = () => openPick(i);
+      b.ondblclick = () => openPick(i, b);
       b.oncontextmenu = e => { e.preventDefault(); S.custom[i] = null; savePrefs(); paintCustom(); paintProps(); };
     } else {
       b.className = "sw empty"; b.title = "색 추가";
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-      b.onclick = () => openPick(i);
+      b.onclick = () => openPick(i, b);
     }
     box.appendChild(b);
   });
 }
-function openPick(i) {
+function openPick(i, btn) {
   pickSlot = i;
   pickTargets = (editingId || markEditId) ? [editingId || markEditId] : S.sels.slice();
   const inp = $("#swPick");
+  /* 색 고르기 창은 이 칸 자리를 기준으로 열린다 — 누른 칸 바로 아래에 두어 창이 화면 밖으로 잘리지 않게 한다 */
+  if (btn) { const r = btn.getBoundingClientRect(); inp.style.left = r.left + "px"; inp.style.top = r.bottom + "px"; }
   inp.value = S.custom[i] || S.color || "#E03E3E";
   inp.click();
 }
