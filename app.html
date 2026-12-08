@@ -205,6 +205,7 @@ body.tool-select .it { cursor: move; }
 .textLayer span, .textLayer br { z-index: 1; }
 .textLayer ::selection { background: rgba(35,131,226,.28); }
 .page.far .textLayer { content-visibility: hidden; }
+body.measuring .page.far .textLayer { content-visibility: visible; }
 body.zooming .textLayer { visibility: hidden; }
 .textLayer span.g { position: static; display: inline-block; transform-origin: 0 0; white-space: pre; }
 .textLayer br::selection { background: transparent; }
@@ -297,6 +298,14 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 #ovl.show { display: flex; }
 #dlg { width: min(460px, calc(100vw - 32px)); padding: 20px; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow-lg); }
 #dlg h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+#dlg.wide { width: min(640px, calc(100vw - 32px)); }
+.ai-step { margin: 0 0 10px; }
+.ai-step b { color: var(--text); }
+#aiIn { display: block; width: 100%; height: 190px; margin: 6px 0 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font: 12.5px/1.6 ui-monospace, Consolas, "Malgun Gothic", monospace; color: var(--text); resize: vertical; outline: none; white-space: pre; }
+#aiIn:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+.ai-copy { margin-left: 6px; height: 26px; padding: 0 10px; font-size: 12px; }
+.ai-res { margin: 8px 0 0; padding: 8px 10px; max-height: 160px; overflow: auto; border-radius: 6px; background: var(--bg-subtle); font-size: 12.5px; }
+.ai-res li { margin: 2px 0 2px 16px; }
 #dlgBody { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; word-break: keep-all; }
 #dlgBtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 .ck-line { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 8px; cursor: pointer; }
@@ -356,6 +365,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
       <button id="zOut" title="축소">&#8722;</button><span id="zoomTxt">100%</span><button id="zIn" title="확대">&#43;</button>
     </div>
     <span class="vline"></span>
+    <button class="btn" id="btnAi" title="생성형 AI가 작성한 검토 의견을 붙여 넣어 문서에 교정 표시와 의견으로 적용합니다">AI 검토 적용</button>
     <button class="btn" id="btnOpen">열기</button>
     <button class="btn" id="btnSave" title="작업 파일로 저장 — 다시 열어 이어서 수정 (Ctrl+S)">저장</button>
     <button class="btn btn-primary" id="btnExport" title="피드백이 표시된 PDF로 내보내기">
@@ -565,7 +575,8 @@ function toast(msg, kind, ms) {
   setTimeout(() => el.remove(), ms || 3000);
 }
 function busy(on, txt) { $("#busy").classList.toggle("show", !!on); if (!on) $("#busy").classList.remove("fun"); $("#busyTxt").textContent = txt || ""; }
-function dialog(title, body, buttons) {
+function dialog(title, body, buttons, wide) {
+  $("#dlg").classList.toggle("wide", !!wide);
   $("#dlgTitle").textContent = title;
   $("#dlgBody").innerHTML = body;
   const box = $("#dlgBtns");
@@ -1422,7 +1433,7 @@ try {
     if (p.ink && isHex(p.ink.color)) S.ink = { color: p.ink.color, width: Math.max(1, Math.min(40, +p.ink.width || 2)) };
     if (p.hlp && isHex(p.hlp.color)) S.hlp = { color: p.hlp.color, width: Math.max(1, Math.min(40, +p.hlp.width || 14)) };
     if (p.size) S.size = Math.max(8, Math.min(72, +p.size || 14));
-    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border; S.fill = !!p.fill; S.keep = !!p.keep;
+    S.bold = !!p.bold; S.italic = !!p.italic; S.border = !!p.border; S.fill = !!p.fill; S.keep = !!p.keep; S.aiList = p.aiList !== false;
     if (isHex(p.hlMark)) S.hlMark = p.hlMark;
     if (Array.isArray(p.custom)) S.custom = S.custom.map((x, i) => isHex(p.custom[i]) ? p.custom[i].toUpperCase() : null);
     S.customOpen = !!p.customOpen;
@@ -1431,7 +1442,7 @@ try {
 } catch (e) {}
 function savePrefs() {
   if (S.tool === "hl") S.hlp = { color: S.color, width: S.width }; else S.ink = { color: S.color, width: S.width };
-  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border, fill: !!S.fill, keep: !!S.keep, hlMark: S.hlMark, custom: S.custom, customOpen: !!S.customOpen })); } catch (e) {}
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ ink: S.ink, hlp: S.hlp, size: S.size, bold: !!S.bold, italic: !!S.italic, border: !!S.border, fill: !!S.fill, keep: !!S.keep, aiList: S.aiList !== false, hlMark: S.hlMark, custom: S.custom, customOpen: !!S.customOpen })); } catch (e) {}
 }
 /* 연속 모드가 꺼져 있으면, 항목을 하나 넣은 뒤 [선택] 도구로 돌아가고 넣은 항목을 고른 상태로 둔다 */
 function afterInsert(id) {
@@ -2508,6 +2519,140 @@ async function openData(d) {
     toast("작업 파일을 열지 못하였습니다: " + (e && e.message || e), "err", 6000);
   } finally { busy(false); }
 }
+
+/* ============================================================
+   AI 검토 적용 — 생성형 AI가 정해진 형식으로 쓴 검토 의견을 붙여 넣으면,
+   문서에서 그 문구를 찾아 수정 · 삭제 · 삽입 표시와 의견으로 넣는다. 최종 검토는 사람이 한다.
+   형식: 종류 | 문서의 원래 문구 | 바꿀(넣을) 내용 | 이유   (종류: 수정 · 삭제 · 삽입 · 의견)
+   ============================================================ */
+const AI_PROMPT = [
+  "첨부한 문서를 검토하여 고칠 부분을 아래 형식으로만 작성해 주세요. 다른 설명이나 머리말 없이, 한 줄에 하나씩 작성합니다.",
+  "",
+  "종류 | 원래 문구 | 바꿀 내용 | 이유",
+  "",
+  "· 종류는 수정, 삭제, 삽입, 의견 가운데 하나로 씁니다.",
+  "· 원래 문구는 문서에 있는 글자를 그대로(띄어쓰기 포함) 옮겨 씁니다. 문서 안에서 한 곳만 가리키도록 앞뒤 낱말을 조금 포함하여 5~25자 정도로 씁니다.",
+  "· 수정: 원래 문구를 바꿀 내용으로 고칩니다.",
+  "· 삭제: 원래 문구를 지웁니다. 바꿀 내용은 비워 둡니다.",
+  "· 삽입: 원래 문구의 바로 앞에 바꿀 내용을 넣습니다.",
+  "· 의견: 원래 문구에 대한 의견을 이유 칸에 씁니다. 바꿀 내용은 비워 둡니다.",
+  "· 이유는 짧게 씁니다. 각 칸은 | 기호로 구분하며, 내용 안에는 | 기호를 쓰지 않습니다.",
+  "",
+  "예시)",
+  "수정 | 역랑 강화 연수 | 역량 강화 연수 | 오탈자",
+  "삭제 | 매우 많은 | | 불필요한 수식어",
+  "삽입 | 신청서를 제출 | 소속 학교장의 승인을 받은 뒤 | 절차 누락",
+  "의견 | 5. 19.(목) | | 실제로는 수요일입니다"
+].join("\n");
+const AI_KIND = { "수정": "fix", "삭제": "del", "삽입": "ins", "의견": "note" };
+const normQ = t => String(t || "").toLowerCase().replace(/\s+/g, "");
+function parseAi(text) {
+  const rows = [];
+  String(text || "").split(/\r?\n/).forEach(line => {
+    let l = line.trim();
+    if (!l || /^[|\s:\-–—]+$/.test(l)) return;                         // 빈 줄 · 표 구분선
+    l = l.replace(/^[-*·•\d.)\s]+(?=(수정|삭제|삽입|의견))/, "");          // 목록 기호
+    l = l.replace(/^\|/, "").replace(/\|$/, "");                          // 표 형식의 양 끝 |
+    const c = l.split(/\s*[|｜\t]\s*/).map(x => x.trim().replace(/^["'“‘「]|["'”’」]$/g, ""));
+    const kind = AI_KIND[(c[0] || "").replace(/[\[\]()]/g, "")];
+    if (!kind) return;
+    const row = { kind: kind, src: c[1] || "", to: c[2] || "", why: c.slice(3).join(" ").trim(), line: line.trim() };
+    if (row.kind === "fix" && !row.to) row.kind = "del";                 // 바꿀 내용이 없는 수정은 삭제로
+    rows.push(row);
+  });
+  return rows;
+}
+/* 글자 층의 한 구간이 차지한 자리 — 멀리 있어 그리지 않은 면도 잠시 펼쳐서 잰다 */
+function rangeRects(range) {
+  const rects = [];
+  const w = document.createTreeWalker(range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentNode : range.commonAncestorContainer, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    if (!range.intersectsNode(n)) continue;
+    const r = document.createRange();
+    r.setStart(n, n === range.startContainer ? range.startOffset : 0);
+    r.setEnd(n, n === range.endContainer ? range.endOffset : n.nodeValue.length);
+    if (!/\S/.test(r.toString())) continue;
+    rects.push.apply(rects, r.getClientRects());
+  }
+  return rects;
+}
+function hitPages(pi, range) {
+  const b = pageEls[pi].el.getBoundingClientRect(), out = [];
+  rangeRects(range).forEach(r => {
+    if (r.width < 0.5 || r.height < 0.5) return;
+    out.push([(r.left - b.left) / S.zoom, (r.top - b.top) / S.zoom, r.width / S.zoom, r.height / S.zoom]);
+  });
+  const lines = [];
+  out.sort((a, c) => (a[1] + a[3] / 2) - (c[1] + c[3] / 2) || a[0] - c[0]).forEach(r => {
+    const m = lines.find(l => Math.abs((l[1] + l[3] / 2) - (r[1] + r[3] / 2)) < Math.min(l[3], r[3]) * 0.5 && r[0] <= l[0] + l[2] + l[3] * 1.2 && r[0] + r[2] >= l[0] - l[3] * 1.2);
+    if (!m) { lines.push(r.slice()); return; }
+    const x = Math.min(m[0], r[0]), y = Math.min(m[1], r[1]);
+    m[2] = Math.max(m[0] + m[2], r[0] + r[2]) - x; m[3] = Math.max(m[1] + m[3], r[1] + r[3]) - y; m[0] = x; m[1] = y;
+  });
+  return lines.sort((a, c) => a[1] - c[1] || a[0] - c[0]).map(l => l.map(v => Math.round(v * 100) / 100));
+}
+async function applyAi(text, listIt) {
+  const rows = parseAi(text);
+  if (!rows.length) { toast("적용할 검토 의견을 찾지 못하였습니다. 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식인지 확인하기 바랍니다.", "warn", 6000); return; }
+  busy(true, "AI 검토 의견을 적용하는 중…");
+  await textReady;
+  document.body.classList.add("measuring");                // 멀리 있는 면의 글자 층도 자리를 잴 수 있게
+  const before = sig(), used = {}, miss = [], multi = [], made = [];
+  try {
+    rows.forEach(row => {
+      const q = normQ(row.src);
+      if (!q || (row.kind === "ins" && !row.to)) { miss.push(row); return; }
+      const found = [];
+      pageEls.forEach((pe, pi) => {
+        const t = pe.text;
+        if (!t || !t.str) return;
+        for (let i = t.str.indexOf(q); i >= 0; i = t.str.indexOf(q, i + 1)) found.push({ pi: pi, i: i });
+      });
+      if (!found.length) { miss.push(row); return; }
+      const pick = found.find(f => !used[f.pi + ":" + f.i]) || found[0];
+      used[pick.pi + ":" + pick.i] = 1;
+      if (found.length > 1) multi.push({ row: row, n: found.length });
+      const t = pageEls[pick.pi].text, j = pick.i + q.length - 1, r = document.createRange();
+      r.setStart(t.nodes[t.at[pick.i * 2]], t.at[pick.i * 2 + 1]);
+      r.setEnd(t.nodes[t.at[j * 2]], t.at[j * 2 + 1] + 1);
+      const rects = hitPages(pick.pi, r);
+      if (!rects.length) { miss.push(row); return; }
+      if (row.kind === "note") {
+        const r0 = rects[0], it = { id: newId(), type: "note", page: pick.pi, x: Math.max(12, r0[0] - 12), y: r0[1] + r0[3] / 2, text: row.why || row.to || "", color: S.color };
+        S.items.push(it); made.push(it); return;
+      }
+      const it = { id: newId(), type: "mark", kind: row.kind, page: pick.pi, rects: row.kind === "ins" ? [rects[0]] : rects, color: S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color };
+      if (row.kind !== "ins") it.src = row.src.length > 60 ? row.src.slice(0, 59) + "…" : row.src;
+      if (row.kind === "fix" || row.kind === "ins") { it.text = row.to; it.size = S.size; if (S.bold) it.bold = true; if (S.italic) it.italic = true; if (S.fill) it.fill = true; }
+      if (row.why) it.memo = row.why;
+      if (listIt) it.listed = true;
+      S.items.push(it); made.push(it);
+    });
+  } finally { document.body.classList.remove("measuring"); busy(false); }
+  if (made.length) { pushUndo(before); S.sel = null; if (listIt || made.some(x => x.type === "note")) document.body.classList.remove("side-off"); render(); }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let body = "<p class=\"ai-step\"><b>" + rows.length + "건 중 " + made.length + "건</b>을 적용하였습니다." + (made.length ? " 적용한 내용은 반드시 검토하기 바랍니다. 잘못 적용되었으면 실행 취소(Ctrl+Z) 한 번으로 모두 되돌릴 수 있습니다." : "") + "</p>";
+  if (miss.length) body += "<p class=\"ai-step\">문서에서 찾지 못한 문구 (" + miss.length + "건)</p><ul class=\"ai-res\">" + miss.map(m => "<li>" + esc(m.line) + "</li>").join("") + "</ul>";
+  if (multi.length) body += "<p class=\"ai-step\" style=\"margin-top:10px\">여러 곳에서 찾은 문구 (" + multi.length + "건) — 첫 번째 자리부터 적용하였습니다.</p><ul class=\"ai-res\">" + multi.map(m => "<li>" + esc(m.row.src) + " · " + m.n + "곳</li>").join("") + "</ul>";
+  dialog("AI 검토 적용 결과", body, [{ label: "확인", primary: true }], true);
+}
+function askAi() {
+  if (!S.pdf) { toast("먼저 검토할 문서를 열기 바랍니다", "warn"); return; }
+  if (editingId) endEdit();
+  dialog("AI 검토 적용",
+    '<p class="ai-step"><b>① 요청 문구 복사</b><button class="btn ai-copy" id="aiCopy">요청 문구 복사</button><br>복사한 요청 문구를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</p>' +
+    '<p class="ai-step" style="margin-bottom:0"><b>② AI의 답변 붙여 넣기</b> — 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식</p>' +
+    '<textarea id="aiIn" spellcheck="false" placeholder="수정 | 역랑 강화 연수 | 역량 강화 연수 | 오탈자&#10;의견 | 5. 19.(목) | | 실제로는 수요일입니다"></textarea>' +
+    '<label class="ck-line"><input type="checkbox" id="aiList"' + (S.aiList !== false ? " checked" : "") + '><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 의견은 선택과 관계없이 확인 목록에 표시됩니다.</span></label>' +
+    '<p class="ai-step" style="margin:10px 0 0;font-size:12px">개인정보 등 민감한 내용이 포함된 문서는 생성형 AI에 올리지 않기 바랍니다. PDF 메모는 문서를 외부로 전송하지 않습니다.</p>',
+    [{ label: "취소" }, { label: "적용", primary: true, act: () => { const v = $("#aiIn").value; S.aiList = $("#aiList").checked; savePrefs(); applyAi(v, S.aiList); } }], true);
+  $("#aiCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(AI_PROMPT); toast("요청 문구를 복사하였습니다"); }
+    catch (e) { const t = $("#aiIn"); t.value = AI_PROMPT; t.select(); toast("복사하지 못하였습니다. 입력 칸에 표시한 문구를 직접 복사하기 바랍니다", "warn", 5000); }
+  };
+  setTimeout(() => $("#aiIn").focus(), 30);
+}
+$("#btnAi").onclick = askAi;
 
 /* ============================================================
    PDF 로 내보내기 — 원본 PDF 위에 피드백을 그려 넣는다.
