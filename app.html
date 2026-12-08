@@ -446,7 +446,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="fix" title="삭제 표시와 함께 수정할 내용을 표시">수정</button>
   <button data-k="ins" title="선택한 위치 앞에 삽입할 내용을 표시">삽입</button>
 </div>
-<div id="crMark"><span class="cr-ver"><span class="cr-name">PDF 메모 </span>v1.1.0</span><a class="cr-own" href="https://pdf-memo.github.io/#license" target="_blank" rel="noopener" title="저작권 및 이용 조건">&copy; 2026 Sani. All rights reserved.</a></div>
+<div id="crMark"><span class="cr-ver"><span class="cr-name">PDF 메모 </span>v1.2.0</span><a class="cr-own" href="https://pdf-memo.github.io/#license" target="_blank" rel="noopener" title="저작권 및 이용 조건">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
   <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">목록에 추가</button>
@@ -675,7 +675,7 @@ function redo() {
 async function openFile(file) {
   if (!file) return;
   if (/\.pdfmemo$/i.test(file.name)) return openMemo(await file.text());
-  if (/\.html?$/i.test(file.name)) return openWork(await file.text());          // 예전(v1.1.0 이전) 작업 파일
+  if (/\.html?$/i.test(file.name)) return openWork(await file.text());          // 예전(v1.2.0 이전) 작업 파일
   const isPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
   const isImg = /\.(png|jpe?g)$/i.test(file.name) || /^image\/(png|jpeg)$/.test(file.type);
   if (!isPdf && !isImg) { toast("PDF · PNG · JPG 문서 또는 작업 파일(.pdfmemo)만 열 수 있습니다", "warn"); return; }
@@ -2466,7 +2466,7 @@ $("#btnRedo").onclick = redo;
    PDF 메모의 「열기」로 열면 늘 최신 판의 도구로 이어서 작업한다.
    예전 판이 저장한 HTML 작업 파일도 「열기」로 계속 열 수 있다.
    ============================================================ */
-const MEMO_FORMAT = "pdf-memo", APP_VER = "1.1.0";
+const MEMO_FORMAT = "pdf-memo", APP_VER = "1.2.0";
 function workData() {
   return JSON.stringify({ format: MEMO_FORMAT, v: 2, app: APP_VER, name: S.name, pdf: bytesToB64(S.pdf), items: S.items });
 }
@@ -2594,12 +2594,19 @@ function hitPages(pi, range) {
 async function applyAi(text, listIt) {
   const rows = parseAi(text);
   if (!rows.length) { toast("적용할 검토 의견을 찾지 못하였습니다. 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식인지 확인하기 바랍니다.", "warn", 6000); return; }
-  busy(true, "AI 검토 의견을 적용하는 중…");
+  /* 진행 상황을 보여 주며 조금씩 나누어 처리한다 — 한꺼번에 처리하면 그동안 화면이 멈춘 것처럼 보인다 */
+  const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  busy(true, "AI 검토 의견을 적용하는 중… 0 / " + rows.length);
+  const ab = $("#btnAi"); ab.disabled = true; ab.textContent = "적용 중…";
+  await frame();
   await textReady;
   document.body.classList.add("measuring");                // 멀리 있는 면의 글자 층도 자리를 잴 수 있게
   const before = sig(), used = {}, miss = [], multi = [], made = [];
   try {
-    rows.forEach(row => {
+    for (let n = 0; n < rows.length; n++) {
+      if (n && n % 12 === 0) { busy(true, "AI 검토 의견을 적용하는 중… " + n + " / " + rows.length); await frame(); }
+      const row = rows[n];
+      (row => {
       const q = normQ(row.src);
       if (!q || (row.kind === "ins" && !row.to)) { miss.push(row); return; }
       const found = [];
@@ -2618,8 +2625,17 @@ async function applyAi(text, listIt) {
       const rects = hitPages(pick.pi, r);
       if (!rects.length) { miss.push(row); return; }
       if (row.kind === "note") {
-        const r0 = rects[0], it = { id: newId(), type: "note", page: pick.pi, x: Math.max(12, r0[0] - 12), y: r0[1] + r0[3] / 2, text: row.why || row.to || "", color: S.color };
-        S.items.push(it); made.push(it); return;
+        const r0 = rects[0], msg = row.why || row.to || "";
+        if (listIt) {          // 확인 목록에 추가 — 번호 의견으로
+          const it = { id: newId(), type: "note", page: pick.pi, x: Math.max(12, r0[0] - 12), y: r0[1] + r0[3] / 2, text: msg, color: S.color };
+          S.items.push(it); made.push(it); return;
+        }
+        /* 확인 목록에 넣지 않을 때 — 해당 문구에 밑줄을 긋고, 의견은 그 줄의 오른쪽 여백에 글상자로 적는다 */
+        const pg = S.pages[pick.pi], w = Math.min(150, Math.max(90, pg.w * 0.22)), col = S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color;
+        const mk = { id: newId(), type: "mark", kind: "under", page: pick.pi, rects: rects, color: col, src: row.src.length > 60 ? row.src.slice(0, 59) + "…" : row.src };
+        if (msg) mk.memo = msg;
+        const tb = { id: newId(), type: "text", page: pick.pi, x: Math.max(4, pg.w - w - 8), y: Math.max(4, r0[1] - 2), w: w, size: 9, color: col, text: msg || row.src, fill: true };
+        S.items.push(mk, tb); made.push(mk); return;
       }
       const it = { id: newId(), type: "mark", kind: row.kind, page: pick.pi, rects: row.kind === "ins" ? [rects[0]] : rects, color: S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color };
       if (row.kind !== "ins") it.src = row.src.length > 60 ? row.src.slice(0, 59) + "…" : row.src;
@@ -2627,11 +2643,12 @@ async function applyAi(text, listIt) {
       if (row.why) it.memo = row.why;
       if (listIt) it.listed = true;
       S.items.push(it); made.push(it);
-    });
-  } finally { document.body.classList.remove("measuring"); busy(false); }
-  if (made.length) { pushUndo(before); S.sel = null; if (listIt || made.some(x => x.type === "note")) document.body.classList.remove("side-off"); render(); }
+      })(row);
+    }
+  } finally { document.body.classList.remove("measuring"); busy(false); ab.disabled = false; ab.textContent = "AI 검토 적용"; }
+  if (made.length) { pushUndo(before); S.sel = null; if (listIt) document.body.classList.remove("side-off"); render(); }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let body = "<p class=\"ai-step\"><b>" + rows.length + "건 중 " + made.length + "건</b>을 적용하였습니다." + (made.length ? " 적용한 내용은 반드시 검토하기 바랍니다. 잘못 적용되었으면 실행 취소(Ctrl+Z) 한 번으로 모두 되돌릴 수 있습니다." : "") + "</p>";
+  let body = "<p class=\"ai-step\"><b>" + rows.length + "건 중 " + made.length + "건</b>을 적용하였습니다." + (made.length ? " 올바르게 적용되었는지, 그 결과를 반드시 검토하기 바랍니다." : "") + "</p>";
   if (miss.length) body += "<p class=\"ai-step\">문서에서 찾지 못한 문구 (" + miss.length + "건)</p><ul class=\"ai-res\">" + miss.map(m => "<li>" + esc(m.line) + "</li>").join("") + "</ul>";
   if (multi.length) body += "<p class=\"ai-step\" style=\"margin-top:10px\">여러 곳에서 찾은 문구 (" + multi.length + "건) — 첫 번째 자리부터 적용하였습니다.</p><ul class=\"ai-res\">" + multi.map(m => "<li>" + esc(m.row.src) + " · " + m.n + "곳</li>").join("") + "</ul>";
   dialog("AI 검토 적용 결과", body, [{ label: "확인", primary: true }], true);
@@ -2643,7 +2660,7 @@ function askAi() {
     '<p class="ai-step"><b>① 요청 문구 복사</b><button class="btn ai-copy" id="aiCopy">요청 문구 복사</button><br>복사한 요청 문구를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</p>' +
     '<p class="ai-step" style="margin-bottom:0"><b>② AI의 답변 붙여 넣기</b> — 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식</p>' +
     '<textarea id="aiIn" spellcheck="false" placeholder="수정 | 역랑 강화 연수 | 역량 강화 연수 | 오탈자&#10;의견 | 5. 19.(목) | | 실제로는 수요일입니다"></textarea>' +
-    '<label class="ck-line"><input type="checkbox" id="aiList"' + (S.aiList !== false ? " checked" : "") + '><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 의견은 선택과 관계없이 확인 목록에 표시됩니다.</span></label>' +
+    '<label class="ck-line"><input type="checkbox" id="aiList"' + (S.aiList !== false ? " checked" : "") + '><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 선택하지 않으면 의견은 해당 문구에 밑줄을 긋고, 문서 오른쪽 여백에 글상자로 표시합니다.</span></label>' +
     '<p class="ai-step" style="margin:10px 0 0;font-size:12px">개인정보 등 민감한 내용이 포함된 문서는 생성형 AI에 올리지 않기 바랍니다. PDF 메모는 문서를 외부로 전송하지 않습니다.</p>',
     [{ label: "취소" }, { label: "적용", primary: true, act: () => { const v = $("#aiIn").value; S.aiList = $("#aiList").checked; savePrefs(); applyAi(v, S.aiList); } }], true);
   $("#aiCopy").onclick = async () => {
