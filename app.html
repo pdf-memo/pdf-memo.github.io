@@ -205,6 +205,7 @@ body.tool-select .it { cursor: move; }
 .textLayer span, .textLayer br { z-index: 1; }
 .textLayer ::selection { background: rgba(35,131,226,.28); }
 .page.far .textLayer { content-visibility: hidden; }
+.auto-fit #notes textarea { field-sizing: content; min-height: 2.2em; }
 body.measuring .page.far .textLayer { content-visibility: visible; }
 body.zooming .textLayer { visibility: hidden; }
 .textLayer span.g { position: static; display: inline-block; transform-origin: 0 0; white-space: pre; }
@@ -1334,6 +1335,9 @@ function paintSel() {
   pe.svg.appendChild(g);
 }
 let onlyOpen = false;
+/* 입력 칸이 내용만큼 저절로 늘어나는 브라우저(크롬 · 엣지 최신)에서는 높이를 따로 재지 않는다 */
+const AUTO_FIT = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+if (AUTO_FIT) document.documentElement.classList.add("auto-fit");
 function renderNotes() {
   const host = $("#notes"), order = noteOrder();
   const done = order.filter(x => x.done).length;
@@ -1352,6 +1356,8 @@ function renderNotes() {
   }
   const shown = order.filter(x => !onlyOpen || !x.done);
   if (!shown.length) { host.innerHTML = '<div id="notesEmpty">확인하지 않은 항목이 없습니다.</div>'; return; }
+  /* 항목이 많아도 끊기지 않도록 — 한꺼번에 붙인 뒤, 입력 칸 높이는 한 번에 읽고 한 번에 맞춘다 */
+  const frag = document.createDocumentFragment(), fits = [];
   shown.forEach(it => {
     const i = order.indexOf(it), isNote = it.type === "note", q = itemQuote(it);
     const d = document.createElement("div");
@@ -1376,7 +1382,7 @@ function renderNotes() {
     ta.placeholder = isNote ? "의견을 입력합니다" : "설명을 입력합니다 (선택)";
     ta.value = it[key] || "";
     ta.dataset.note = it.id;
-    const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+    const fit = () => { if (AUTO_FIT) return; ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
     let before = null;
     ta.onfocus = () => { before = sig(); if (S.sel !== it.id) { S.sel = it.id; markNoteSel(); } };
     ta.oninput = () => { if (ta.value) it[key] = ta.value; else delete it[key]; fit(); };
@@ -1387,9 +1393,14 @@ function renderNotes() {
       if (isNote) { S.items = S.items.filter(x => x.id !== it.id); if (S.sels.indexOf(it.id) >= 0) S.sel = null; }
       else { delete it.listed; delete it.done; }
     });
-    host.appendChild(d);
-    fit();
+    frag.appendChild(d);
+    fits.push(ta);
   });
+  host.appendChild(frag);
+  if (!AUTO_FIT) {
+    const hs = fits.map(ta => { ta.style.height = "auto"; return ta; }).map(ta => ta.scrollHeight);
+    fits.forEach((ta, k) => { ta.style.height = hs[k] + 2 + "px"; });
+  }
   if (focusId) {
     const ta = $('textarea[data-note="' + focusId + '"]', host);
     if (ta) { ta.focus(); try { ta.setSelectionRange(caret, caret); } catch (e) {} }
@@ -2576,8 +2587,17 @@ function rangeRects(range) {
   }
   return rects;
 }
-function hitPages(pi, range) {
-  const b = pageEls[pi].el.getBoundingClientRect(), out = [];
+/* 한 면 안의 구간들이 차지한 자리 — 멀리 있어 접어 둔 면은 잴 동안만 한 번 펼친다 */
+function hitPages(pi, ranges) {
+  const pe = pageEls[pi], far = pe.el.classList.contains("far");
+  if (far) pe.el.classList.remove("far");
+  const b = pe.el.getBoundingClientRect();
+  const res = ranges.map(range => measureRange(b, range));
+  if (far) pe.el.classList.add("far");
+  return res;
+}
+function measureRange(b, range) {
+  const out = [];
   rangeRects(range).forEach(r => {
     if (r.width < 0.5 || r.height < 0.5) return;
     out.push([(r.left - b.left) / S.zoom, (r.top - b.top) / S.zoom, r.width / S.zoom, r.height / S.zoom]);
@@ -2600,13 +2620,11 @@ async function applyAi(text, listIt) {
   const ab = $("#btnAi"); ab.disabled = true; ab.textContent = "적용 중…";
   await frame();
   await textReady;
-  document.body.classList.add("measuring");                // 멀리 있는 면의 글자 층도 자리를 잴 수 있게
   const before = sig(), used = {}, miss = [], multi = [], made = [];
   try {
-    for (let n = 0; n < rows.length; n++) {
-      if (n && n % 12 === 0) { busy(true, "AI 검토 의견을 적용하는 중… " + n + " / " + rows.length); await frame(); }
-      const row = rows[n];
-      (row => {
+    /* 1) 문구 찾기 — 글자 정보만으로 (화면을 건드리지 않아 빠르다) */
+    const tasks = [];
+    rows.forEach(row => {
       const q = normQ(row.src);
       if (!q || (row.kind === "ins" && !row.to)) { miss.push(row); return; }
       const found = [];
@@ -2622,8 +2640,23 @@ async function applyAi(text, listIt) {
       const t = pageEls[pick.pi].text, j = pick.i + q.length - 1, r = document.createRange();
       r.setStart(t.nodes[t.at[pick.i * 2]], t.at[pick.i * 2 + 1]);
       r.setEnd(t.nodes[t.at[j * 2]], t.at[j * 2 + 1] + 1);
-      const rects = hitPages(pick.pi, r);
-      if (!rects.length) { miss.push(row); return; }
+      tasks.push({ row: row, pi: pick.pi, range: r });
+    });
+    /* 2) 자리 재기 — 면별로 묶어 한 면을 한 번만 펼쳐서 잰다 */
+    const byPage = {};
+    tasks.forEach(tk => { (byPage[tk.pi] = byPage[tk.pi] || []).push(tk); });
+    const pis = Object.keys(byPage).map(Number);
+    let doneN = 0;
+    for (let k = 0; k < pis.length; k++) {
+      const list = byPage[pis[k]], rs = hitPages(pis[k], list.map(tk => tk.range));
+      list.forEach((tk, m) => { tk.rects = rs[m]; });
+      doneN += list.length;
+      if (k % 6 === 5) { busy(true, "AI 검토 의견을 적용하는 중… " + doneN + " / " + rows.length); await frame(); }
+    }
+    /* 3) 표시 만들기 — 원래 줄 순서대로 */
+    tasks.forEach(tk => {
+      const row = tk.row, rects = tk.rects, pick = { pi: tk.pi };
+      if (!rects || !rects.length) { miss.push(row); return; }
       if (row.kind === "note") {
         const r0 = rects[0], msg = row.why || row.to || "";
         if (listIt) {          // 확인 목록에 추가 — 번호 의견으로
@@ -2643,9 +2676,8 @@ async function applyAi(text, listIt) {
       if (row.why) it.memo = row.why;
       if (listIt) it.listed = true;
       S.items.push(it); made.push(it);
-      })(row);
-    }
-  } finally { document.body.classList.remove("measuring"); busy(false); ab.disabled = false; ab.textContent = "AI 검토 적용"; }
+    });
+  } finally { busy(false); ab.disabled = false; ab.textContent = "AI 검토 적용"; }
   if (made.length) { pushUndo(before); S.sel = null; if (listIt) document.body.classList.remove("side-off"); render(); }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let body = "<p class=\"ai-step\"><b>" + rows.length + "건 중 " + made.length + "건</b>을 적용하였습니다." + (made.length ? " 올바르게 적용되었는지, 그 결과를 반드시 검토하기 바랍니다." : "") + "</p>";
