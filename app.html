@@ -41,6 +41,9 @@ button, input, textarea { font-family: inherit; font-size: inherit; color: inher
 .btn:disabled { opacity: .45; cursor: default; }
 .btn svg { width: 17px; height: 17px; flex: none; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+#btnAi { background: linear-gradient(135deg, #FF9A3C 0%, #F2552C 55%, #E0303A 100%); border-color: transparent; color: #fff; font-weight: 600; }
+#btnAi:hover { filter: brightness(1.06); }
+#btnAi:disabled { filter: saturate(.5) opacity(.75); cursor: default; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 .btn-icon { width: 34px; padding: 0; }
 
@@ -187,6 +190,7 @@ body.tool-draw .it, body.tool-text .it { pointer-events: none; }
 body.tool-select .it { cursor: move; }
 .fb-text { position: absolute; padding: 2px 4px; line-height: 1.4; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; font-family: "FbFont", "Malgun Gothic", "맑은 고딕", sans-serif; outline: none; min-height: 1.4em; user-select: none; }
 .fb-fill { -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 1px 0; border-radius: 1px; }
+.fb-fill.solid { padding: 0.2em 0.15em; }
 .fb-text.editing { pointer-events: auto !important; user-select: text; cursor: text; background: rgba(255,255,255,.92); box-shadow: 0 0 0 1.5px var(--accent); border-radius: 2px; }
 .fb-note.done, .fb-badge.done { background: #A3A29E !important; }
 .fb-note.done::after, .fb-badge.done::after { content: ""; position: absolute; right: -3px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 1.5px #fff; }
@@ -367,6 +371,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
     </div>
     <span class="vline"></span>
     <button class="btn" id="btnAi" title="생성형 AI가 작성한 검토 의견을 붙여 넣어 문서에 교정 표시와 의견으로 적용합니다">AI 검토 적용</button>
+    <button class="btn" id="btnReset" title="문서에 표시한 피드백을 모두 삭제합니다">초기화</button>
     <button class="btn" id="btnOpen">열기</button>
     <button class="btn" id="btnSave" title="작업 파일로 저장 — 다시 열어 이어서 수정 (Ctrl+S)">저장</button>
     <button class="btn btn-primary" id="btnExport" title="피드백이 표시된 PDF로 내보내기">
@@ -525,6 +530,10 @@ const isHex = c => typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c);
 const TINT = 0.18;
 const hexRgb = c => { const n = parseInt((isHex(c) ? c : "#E03E3E").slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const tint = c => "rgba(" + hexRgb(c).join(",") + "," + TINT + ")";
+/* 문서 글자 위에 얹는 글상자(AI 검토 의견)의 배경 — 연한 색을 거의 불투명하게 깔아 아래 글자와 섞이지 않게 한다 */
+const SOLID_A = 0.94;
+const solidRgb = c => hexRgb(c).map(v => Math.round(255 - (255 - v) * 0.16));
+const solidTint = c => "rgba(" + solidRgb(c).join(",") + "," + SOLID_A + ")";
 const TOOLS = [
   { v: "select", label: "선택", key: "V", icon: '<path d="M5 3l14 8-6 2-2 6z"/>' },
   { v: "text", label: "글상자", key: "T", icon: '<polyline points="5 7 5 5 19 5 19 7"/><path d="M12 5v14"/><path d="M9 19h6"/>' },
@@ -704,7 +713,7 @@ async function imageToPdf(bytes, isPng) {
    (조작된 작업 파일이 화면에 HTML · 스크립트를 끼워 넣지 못하게 한다) */
 function cleanItems(arr, nPages) {
   const NUM = ["x", "y", "w", "h", "x1", "y1", "x2", "y2", "size", "width"];
-  const BOOL = ["border", "fill", "bold", "italic", "listed", "done"];
+  const BOOL = ["border", "fill", "solid", "bold", "italic", "listed", "done"];
   const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
   const hex = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
   const out = [];
@@ -1205,7 +1214,7 @@ function render(only) {
         if (it.fill) {
           /* 배경은 글자가 있는 부분에만 — 줄마다 글자 길이만큼 */
           const sp = document.createElement("span");
-          sp.className = "fb-fill"; sp.style.background = tint(it.color);
+          sp.className = "fb-fill" + (it.solid ? " solid" : ""); sp.style.background = it.solid ? solidTint(it.color) : tint(it.color);
           sp.textContent = it.text;
           d.appendChild(sp);
         } else d.textContent = it.text;
@@ -1351,7 +1360,7 @@ function renderNotes() {
   const caret = focusId ? document.activeElement.selectionStart : 0;
   host.innerHTML = "";
   if (!order.length) {
-    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>글상자 · 도형 · 교정 표시는 선택한 뒤 「목록에 추가」를 누르면 이곳에 표시됩니다.<br><br>목록의 내용과 확인 여부는 <b>작업 파일(.pdfmemo)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>';
+    host.innerHTML = '<div id="notesEmpty">좌측 도구 모음에서 [의견] 도구를 선택한 뒤, 문서에서 의견을 남기고자 하는 위치를 클릭하면 번호가 표시되며, 이곳에 의견을 입력할 수 있습니다.<br><br>수정 · 삭제 · 삽입 표시는 넣으면 이곳에 바로 표시되며, 글상자 · 도형 · 형광 · 밑줄은 선택한 뒤 「목록에 추가」를 누르면 표시됩니다.<br><br>목록의 내용과 확인 여부는 <b>작업 파일(.pdfmemo)</b>에 저장됩니다. PDF에는 번호만 표시되며, 내보낼 때 「확인 목록 페이지 추가」를 선택하면 문서 끝에 목록이 함께 표시됩니다.</div>';
     return;
   }
   const shown = order.filter(x => !onlyOpen || !x.done);
@@ -2234,6 +2243,7 @@ function addMarks(kind, pages, src) {
     const it = { id: newId(), type: "mark", kind: kind, page: pi, rects: kind === "ins" ? [pages[pi][0]] : pages[pi], color: kind === "hl" ? hlc : inkc };
     if (src && !n && kind !== "ins") it.src = src;
     if (typed && !n) { it.text = ""; it.size = S.size; if (S.bold) it.bold = true; if (S.italic) it.italic = true; if (S.fill) it.fill = true; }
+    if (kind === "fix" || kind === "del" || kind === "ins") it.listed = true;      // 수정 · 삭제 · 삽입은 확인 목록에 바로 올린다
     S.items.push(it);
     made.push(it);
   });
@@ -2620,7 +2630,7 @@ async function applyAi(text, listIt) {
   const ab = $("#btnAi"); ab.disabled = true; ab.textContent = "적용 중…";
   await frame();
   await textReady;
-  const before = sig(), used = {}, miss = [], multi = [], made = [];
+  const before = sig(), used = {}, miss = [], multi = [], made = [], notePlaced = {};
   try {
     /* 1) 문구 찾기 — 글자 정보만으로 (화면을 건드리지 않아 빠르다) */
     const tasks = [];
@@ -2658,17 +2668,31 @@ async function applyAi(text, listIt) {
       const row = tk.row, rects = tk.rects, pick = { pi: tk.pi };
       if (!rects || !rects.length) { miss.push(row); return; }
       if (row.kind === "note") {
-        const r0 = rects[0], msg = row.why || row.to || "";
-        if (listIt) {          // 확인 목록에 추가 — 번호 의견으로
-          const it = { id: newId(), type: "note", page: pick.pi, x: Math.max(12, r0[0] - 12), y: r0[1] + r0[3] / 2, text: msg, color: S.color };
-          S.items.push(it); made.push(it); return;
-        }
-        /* 확인 목록에 넣지 않을 때 — 해당 문구에 밑줄을 긋고, 의견은 그 줄의 오른쪽 여백에 글상자로 적는다 */
-        const pg = S.pages[pick.pi], w = Math.min(150, Math.max(90, pg.w * 0.22)), col = S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color;
-        const mk = { id: newId(), type: "mark", kind: "under", page: pick.pi, rects: rects, color: col, src: row.src.length > 60 ? row.src.slice(0, 59) + "…" : row.src };
-        if (msg) mk.memo = msg;
-        const tb = { id: newId(), type: "text", page: pick.pi, x: Math.max(4, pg.w - w - 8), y: Math.max(4, r0[1] - 2), w: w, size: 9, color: col, text: msg || row.src, fill: true };
-        S.items.push(mk, tb); made.push(mk); return;
+        /* 의견 — 해당 문구 바로 아래에 배경 있는 글상자로 적는다 (문서에서 바로 보이도록).
+           확인 목록에 추가하면 글상자가 목록에 올라간다. 다른 의견 글상자와 겹치면 아래로 비껴 놓는다. */
+        const r0 = rects[0], rl = rects[rects.length - 1], msg = row.why || row.to || row.src;
+        const pg = S.pages[pick.pi], col = S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color;
+        const size = 9, lh = size * 1.4, meas = screenMeasure(size, false, false);
+        const x = Math.max(4, Math.min(r0[0], pg.w - 120));
+        const longest = Math.max(...msg.split("\n").map(par => meas(par)));
+        const w = Math.max(60, Math.min(240, pg.w - x - 8, longest + 18));
+        /* 글상자 높이 어림 — 화면과 같은 규칙(글자 단위 줄 바꿈)으로 줄 수를 센다 */
+        let lines = 0;
+        msg.split("\n").forEach(par => {
+          let cur = "", n = 1;
+          for (const ch of par) { if (cur && meas(cur + ch) > w - 8) { n++; cur = ch; } else cur += ch; }
+          lines += n;
+        });
+        const h = lines * lh + 6;
+        let y = rl[1] + rl[3] + 1;
+        const boxes = (notePlaced[pick.pi] = notePlaced[pick.pi] || []);
+        const hit = b => y < b[1] && y + h > b[0] && x - 22 < b[3] && x + w > b[2];
+        for (let g = 0; g < 60 && boxes.some(hit); g++) y = Math.max(...boxes.filter(hit).map(b => b[1])) + 2;
+        y = Math.min(y, pg.h - h - 4);
+        boxes.push([y, y + h, x - 22, x + w]);              // 왼쪽의 번호 자리까지 포함해 겹침을 피한다
+        const tb = { id: newId(), type: "text", page: pick.pi, x: x, y: y, w: w, size: size, color: col, text: msg, fill: true, solid: true };
+        if (listIt) tb.listed = true;
+        S.items.push(tb); made.push(tb); return;
       }
       const it = { id: newId(), type: "mark", kind: row.kind, page: pick.pi, rects: row.kind === "ins" ? [rects[0]] : rects, color: S.color === "#FFE14D" || S.color === "#7CE38B" || S.color === "#FFFFFF" ? "#E03E3E" : S.color };
       if (row.kind !== "ins") it.src = row.src.length > 60 ? row.src.slice(0, 59) + "…" : row.src;
@@ -2692,7 +2716,7 @@ function askAi() {
     '<p class="ai-step"><b>① 요청 문구 복사</b><button class="btn ai-copy" id="aiCopy">요청 문구 복사</button><br>복사한 요청 문구를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</p>' +
     '<p class="ai-step" style="margin-bottom:0"><b>② AI의 답변 붙여 넣기</b> — 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식</p>' +
     '<textarea id="aiIn" spellcheck="false" placeholder="수정 | 역랑 강화 연수 | 역량 강화 연수 | 오탈자&#10;의견 | 5. 19.(목) | | 실제로는 수요일입니다"></textarea>' +
-    '<label class="ck-line"><input type="checkbox" id="aiList"' + (S.aiList !== false ? " checked" : "") + '><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 선택하지 않으면 의견은 해당 문구에 밑줄을 긋고, 문서 오른쪽 여백에 글상자로 표시합니다.</span></label>' +
+    '<label class="ck-line"><input type="checkbox" id="aiList" checked><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 의견은 해당 문구 바로 아래에 글상자로 표시합니다.</span></label>' +
     '<p class="ai-step" style="margin:10px 0 0;font-size:12px">개인정보 등 민감한 내용이 포함된 문서는 생성형 AI에 올리지 않기 바랍니다. PDF 메모는 문서를 외부로 전송하지 않습니다.</p>',
     [{ label: "취소" }, { label: "적용", primary: true, act: () => { const v = $("#aiIn").value; S.aiList = $("#aiList").checked; savePrefs(); applyAi(v, S.aiList); } }], true);
   $("#aiCopy").onclick = async () => {
@@ -2702,6 +2726,15 @@ function askAi() {
   setTimeout(() => $("#aiIn").focus(), 30);
 }
 $("#btnAi").onclick = askAi;
+/* 초기화 — 문서는 그대로 두고, 표시한 피드백만 모두 지운다 (실행 취소로 되돌릴 수 있다) */
+$("#btnReset").onclick = () => {
+  if (!S.pdf) return;
+  if (editingId) endEdit();
+  const n = S.items.length;
+  if (!n) { toast("삭제할 피드백이 없습니다"); return; }
+  dialog("초기화", "문서에 표시한 피드백 " + n + "개를 모두 삭제합니다. 문서는 바뀌지 않습니다.",
+    [{ label: "취소" }, { label: "초기화", primary: true, act: () => { mutate(() => { S.items = []; S.sel = null; }); toast("피드백을 모두 삭제하였습니다"); } }]);
+};
 
 /* ============================================================
    PDF 로 내보내기 — 원본 PDF 위에 피드백을 그려 넣는다.
@@ -2807,6 +2840,7 @@ async function exportPdf(withList) {
             lines.forEach((ln, i) => {
               if (!ln) return;
               const x = it.x + 4, w = F.widthOfTextAtSize(ln, it.size), y = it.y + 2 + i * lh + (lh - h) / 2;
+              if (it.solid) { const c = solidRgb(it.color), yy = it.y + 2 + i * lh - 0.5, xx = x - 1.5; pg.drawSvgPath(path([["M", xx, yy], ["L", xx + w + 3, yy], ["L", xx + w + 3, yy + lh + 1], ["L", xx, yy + lh + 1], ["Z"]]), { x: 0, y: 0, color: rgb(c[0] / 255, c[1] / 255, c[2] / 255), opacity: SOLID_A, borderWidth: 0 }); return; }
               pg.drawSvgPath(path([["M", x, y], ["L", x + w, y], ["L", x + w, y + h], ["L", x, y + h], ["Z"]]), { x: 0, y: 0, color: col(it.color), opacity: TINT, borderWidth: 0 });
             });
           }
