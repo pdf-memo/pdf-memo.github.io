@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 메모 — 저작권 및 이용 조건</title>
+<meta name="author" content="Sani">
+<meta name="copyright" content="© 2026 Sani. All rights reserved.">
+<style>
+:root {
+  --bg: #FFFFFF;
+  --paper: #FFFFFF;
+  --text: #1F1F1E;
+  --muted: #6E6C67;
+  --faint: #9B9A95;
+  --line: #E8E6E1;
+  --line-soft: #F1EFEA;
+  --accent: #2F6FED;
+  --code-bg: #F7F6F3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #191918;
+    --paper: #201F1E;
+    --text: #EDECE9;
+    --muted: #A5A39D;
+    --faint: #7C7A75;
+    --line: #333230;
+    --line-soft: #2A2928;
+    --accent: #6C9BF5;
+    --code-bg: #262524;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; padding: 48px 20px 80px;
+  background: var(--bg); color: var(--text);
+  font-family: 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo',
+               'NanumGothic', 'Segoe UI', sans-serif;
+  font-size: 15px; line-height: 1.85;
+  word-break: keep-all;
+}
+main { max-width: 760px; margin: 0 auto; }
+
+.brand {
+  display: flex; align-items: baseline; gap: 10px;
+  padding-bottom: 14px; margin-bottom: 34px;
+  border-bottom: 1px solid var(--line);
+}
+.brand b { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--accent); }
+.brand span { font-size: 13px; color: var(--faint); }
+
+h1 {
+  margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+}
+h1 + .rights { margin: 0 0 26px; font-size: 14px; font-weight: 600; color: var(--muted); }
+h2 {
+  margin: 36px 0 10px; padding-top: 2px;
+  font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+}
+h3 {
+  margin: 26px 0 8px;
+  font-size: 14px; font-weight: 700; color: var(--muted);
+}
+p { margin: 0 0 14px; }
+ul { margin: 0 0 14px; padding-left: 20px; }
+li { margin: 0 0 6px; }
+li::marker { color: var(--faint); }
+strong { font-weight: 700; }
+code {
+  padding: 1px 5px; border-radius: 4px;
+  background: var(--code-bg); border: 1px solid var(--line-soft);
+  font-family: 'D2Coding', Consolas, Menlo, monospace; font-size: 13px;
+}
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; }
+a:hover { border-bottom-color: currentColor; }
+hr {
+  margin: 46px 0; border: 0; border-top: 1px solid var(--line);
+}
+.note {
+  margin: 0 0 14px; padding: 14px 16px;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 8px; background: var(--paper);
+}
+pre {
+  margin: 0 0 18px; padding: 14px 16px; overflow-x: auto;
+  border: 1px solid var(--line-soft); border-radius: 8px;
+  background: var(--code-bg);
+  font-family: 'D2Coding', Consolas, Menlo, monospace;
+  font-size: 12.5px; line-height: 1.7; color: var(--muted);
+  white-space: pre-wrap; word-break: break-word;
+}
+.en { color: var(--text); }
+.sub { font-size: 13.5px; color: var(--muted); }
+footer {
+  margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line);
+  font-size: 12.5px; color: var(--faint);
+}
+@media (max-width: 560px) {
+  body { padding: 32px 16px 60px; font-size: 14.5px; }
+  h1 { font-size: 21px; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<div class="brand"><b>PDF 메모</b><span>PDF Memo</span></div>
+
+<h1>PDF 메모 — 저작권 및 이용 조건</h1>
+<p class="rights">© 2026 Sani. All rights reserved.</p>
+
+<p>PDF 메모(PDF Memo)는 PDF 문서 위에 글상자 · 도형 · 펜 · 교정 표시 · 의견을 남기고,
+피드백이 표시된 PDF로 내보내는 검토 도구입니다. 본 저작물의 저작권은 상기 저작자에게 있습니다.</p>
+
+<h2>허용</h2>
+<ul>
+  <li>개인 · 업무 · 교육 목적으로 <strong>무료로 사용</strong>하는 것</li>
+  <li>공개된 소스 코드를 열람하고, <strong>본인의 사용을 위하여 수정</strong>하는 것</li>
+  <li>PDF 메모로 만든 <strong>작업 파일과 PDF를 자유롭게 사용 · 전달</strong>하는 것
+      (결과물의 권리는 이용자에게 있습니다)</li>
+  <li>다른 사람에게 PDF 메모를 소개할 때 <strong>사이트 주소를 안내</strong>하는 것</li>
+</ul>
+
+<h2>금지</h2>
+<ul>
+  <li>수정한 소스 코드나 이를 바탕으로 만든 프로그램을 <strong>다른 사람에게 배포 · 게시 · 공유</strong>하는 것</li>
+  <li>PDF 메모 또는 수정본을 <strong>판매</strong>하거나, 다른 서비스에 포함하여 제공하는 것</li>
+  <li>저작권 표시와 이 이용 조건을 <strong>삭제하거나 변경</strong>하는 것</li>
+  <li>PDF 메모를 자신이 만든 것처럼 표시하는 것</li>
+</ul>
+<p>상기 범위를 초과하는 이용은 저작자의 사전 서면 동의를 요합니다.</p>
+
+<h2>보증의 부인</h2>
+<p>PDF 메모는 있는 그대로 제공되며, 저작자는 명시적이든 묵시적이든 어떠한 보증도 하지 않습니다.
+저작자는 PDF 메모의 사용 또는 사용할 수 없음으로 인하여 발생한 문서 손실 등 일체의 손해에 대하여
+책임을 지지 않으며, 사용 여부와 그 결과에 대한 판단 및 책임은 전적으로 이용자에게 있습니다.
+중요한 문서는 원본을 따로 보관하기 바랍니다.</p>
+<p>PDF 메모는 문서와 입력 내용을 저작자 또는 제3자에게 전송하지 않습니다.</p>
+<div class="note">
+  <strong>신뢰할 수 있는 파일에만 사용하기 바랍니다.</strong> 타인이 변조하였거나 출처를 확인할 수 없는
+  작업 파일 · PDF 파일은 안전성을 보장할 수 없습니다. 특히 예전 판의 작업 파일(HTML)은 두 번 클릭하면
+  그 안에 담긴 내용이 브라우저에서 그대로 실행되므로, 반드시 PDF 메모의 「열기」로 열기 바랍니다.
+</div>
+
+<h2>문의</h2>
+<p>이용 범위에 대한 문의나 위 범위를 벗어난 사용 허락은 GitHub 저장소의 Issues로 요청하기 바랍니다.</p>
+
+<hr>
+
+<h1 class="en">PDF Memo — Copyright and Terms of Use</h1>
+<p class="rights">© 2026 Sani. All rights reserved.</p>
+
+<p>PDF Memo is a review tool for adding text boxes, shapes, pen marks, proofreading marks and
+comments on top of a PDF document and exporting the result as a PDF. Copyright in this work
+belongs to the author named above.</p>
+
+<h2>Permitted</h2>
+<ul>
+  <li><strong>Free use</strong> for personal, work, and educational purposes</li>
+  <li>Viewing the published source code and <strong>modifying it for your own use</strong></li>
+  <li><strong>Free use and sharing of the work files and PDFs</strong> you create (the results belong to you)</li>
+  <li>Sharing the <strong>site address</strong> when introducing PDF Memo to others</li>
+</ul>
+
+<h2>Not permitted</h2>
+<ul>
+  <li><strong>Distributing, publishing, or sharing a modified version</strong>, or a program built on it, with others</li>
+  <li><strong>Selling</strong> PDF Memo or a modified version, or including it in other services</li>
+  <li><strong>Removing or altering</strong> the copyright notice or these terms</li>
+  <li>Presenting PDF Memo as your own work</li>
+</ul>
+<p>Any use beyond the scope above requires the author's prior written permission.</p>
+
+<h2>Disclaimer of warranty</h2>
+<p>PDF Memo is provided as is, without warranty of any kind, express or implied. The author is not
+liable for any damage, including loss of documents, arising from the use of or inability to use
+PDF Memo. You use it at your own discretion and risk. Please keep the originals of important documents.</p>
+<p>PDF Memo sends no document or entered content to the author or to any third party.</p>
+<div class="note">
+  <strong>Use PDF Memo only with files from trusted sources.</strong> The safety of work files or PDF
+  files that have been altered by others or whose origin cannot be verified cannot be guaranteed. Work
+  files saved by older versions (HTML) run in your browser when opened directly, so open them with the
+  "Open" button in PDF Memo.
+</div>
+<p class="sub">In case of any discrepancy, the Korean version above prevails.</p>
+
+<hr>
+
+<h1>제3자 구성 요소 · Third-Party Components</h1>
+<p>PDF 메모는 다음 저작물을 포함하거나 호출하여 사용합니다. 각 저작물의 권리는
+원저작자에게 있으며, 하기 고지는 해당 라이선스가 요구하는 바에 따라 원문 그대로
+유지되어야 합니다.</p>
+<p class="sub">PDF Memo includes or loads the works listed below. All rights in
+them belong to their respective authors, and the notices below must be retained
+as required by their licenses.</p>
+
+<h2>라이브러리 · Libraries</h2>
+
+<h3>PDF.js — Apache License 2.0</h3>
+<p class="sub">PDF 문서의 화면 표시에 사용합니다. / Used to render PDF documents on screen.
+&nbsp;<a href="https://github.com/mozilla/pdf.js" target="_blank" rel="noopener">github.com/mozilla/pdf.js</a></p>
+<pre>Copyright 2012 Mozilla Foundation and contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.</pre>
+
+<h3>pdf-lib — MIT License</h3>
+<p class="sub">PDF 생성 및 문자 출력에 사용합니다. / Used to create PDFs and draw text.
+&nbsp;<a href="https://github.com/Hopding/pdf-lib" target="_blank" rel="noopener">github.com/Hopding/pdf-lib</a></p>
+<pre>Copyright (c) 2019 Andrew Dillon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+
+<h3>@pdf-lib/fontkit — MIT License</h3>
+<p class="sub">PDF에 글꼴을 포함시키는 데 사용합니다. Devon Govett의 fontkit에서
+Andrew Dillon이 파생한 저작물입니다. / Used to embed fonts in PDFs; a fork by
+Andrew Dillon of fontkit by Devon Govett.
+&nbsp;<a href="https://github.com/Hopding/fontkit" target="_blank" rel="noopener">github.com/Hopding/fontkit</a></p>
+<pre>Copyright (c) 2014 Devon Govett
+Copyright (c) 2019 Andrew Dillon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre>
+
+<h2>글꼴 · Fonts</h2>
+<p>하기 글꼴은 모두 <strong>SIL Open Font License 1.1</strong> 로 배포됩니다. 본
+라이선스는 글꼴을 문서 또는 프로그램에 포함하여 배포하는 것을 허용하며, 글꼴 자체를
+단독으로 판매하는 행위만을 금지합니다.</p>
+<p class="sub">All fonts below are licensed under the SIL Open Font License 1.1,
+which permits bundling and redistributing them with a document or program, and
+prohibits only selling the fonts by themselves.
+&nbsp;전문 · Full text: <a href="https://openfontlicense.org/" target="_blank" rel="noopener">openfontlicense.org</a></p>
+
+<h3>나눔고딕 — NanumGothic</h3>
+<pre>Copyright (c) 2010, NHN Corporation (http://www.nhncorp.com),
+with Reserved Font Name Nanum, Naver Nanum, NanumGothic, Naver
+NanumGothic, NanumMyeongjo, Naver NanumMyeongjo, NanumBrush, Naver
+NanumBrush, NanumPen, Naver NanumPen.
+This Font Software is licensed under the SIL Open Font License, Version 1.1.</pre>
+
+<footer>PDF 메모 · PDF Memo &nbsp;—&nbsp; © 2026 Sani. All rights reserved. &nbsp;·&nbsp; <a href="index.html">소개 페이지</a></footer>
+</main>
+</body>
+</html>

@@ -306,6 +306,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
 #dlg.wide { width: min(640px, calc(100vw - 32px)); }
 .ai-step { margin: 0 0 10px; }
 .ai-step b { color: var(--text); }
+.ai-tag { display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 4px; background: linear-gradient(135deg, #FF9A3C, #E0303A); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px; }
 #aiIn { display: block; width: 100%; height: 190px; margin: 6px 0 10px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; font: 12.5px/1.6 ui-monospace, Consolas, "Malgun Gothic", monospace; color: var(--text); resize: vertical; outline: none; white-space: pre; }
 #aiIn:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
 .ai-copy { margin-left: 6px; height: 26px; padding: 0 10px; font-size: 12px; }
@@ -452,7 +453,7 @@ body.over #dropBox { border-color: var(--accent); background: var(--accent-bg); 
   <button data-k="fix" title="삭제 표시와 함께 수정할 내용을 표시">수정</button>
   <button data-k="ins" title="선택한 위치 앞에 삽입할 내용을 표시">삽입</button>
 </div>
-<div id="crMark"><span class="cr-ver"><span class="cr-name">PDF 메모 </span>v1.2.0</span><a class="cr-own" href="https://pdf-memo.github.io/#license" target="_blank" rel="noopener" title="저작권 및 이용 조건">&copy; 2026 Sani. All rights reserved.</a></div>
+<div id="crMark"><span class="cr-ver"><span class="cr-name">PDF 메모 </span>v1.2.1</span><a class="cr-own" href="CopyrightTerms.html" target="_blank" rel="noopener" title="저작권 및 이용 조건">&copy; 2026 Sani. All rights reserved.</a></div>
 <div id="itBar">
   <button data-k="edit" title="표시한 내용 수정 (Enter 또는 두 번 누르기)">내용 수정</button>
   <button data-k="list" title="확인 목록에 추가하면 번호가 표시되고, 오른쪽 목록에서 확인 여부를 표시할 수 있습니다">목록에 추가</button>
@@ -713,7 +714,7 @@ async function imageToPdf(bytes, isPng) {
    (조작된 작업 파일이 화면에 HTML · 스크립트를 끼워 넣지 못하게 한다) */
 function cleanItems(arr, nPages) {
   const NUM = ["x", "y", "w", "h", "x1", "y1", "x2", "y2", "size", "width"];
-  const BOOL = ["border", "fill", "solid", "bold", "italic", "listed", "done"];
+  const BOOL = ["border", "fill", "solid", "bold", "italic", "listed", "done", "ai"];
   const num = v => { v = Number(v); return isFinite(v) ? v : 0; };
   const hex = v => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
   const out = [];
@@ -1374,7 +1375,7 @@ function renderNotes() {
     d.dataset.id = it.id;
     d.innerHTML = '<input type="checkbox" class="ck" title="확인 여부 표시">' +
       '<span class="no" style="background:' + badgeColor(it) + '">' + (i + 1) + '</span><div class="body">' +
-      '<div class="meta">' + (isNote ? "" : '<span class="kind">' + kindName(it) + '</span>&nbsp;· ') + (it.page + 1) + '페이지' +
+      '<div class="meta">' + (it.ai ? '<span class="ai-tag" title="AI가 검토하여 넣은 항목">AI</span>' : "") + (isNote ? "" : '<span class="kind">' + kindName(it) + '</span>&nbsp;· ') + (it.page + 1) + '페이지' +
       '<button title="' + (isNote ? "의견 삭제" : "목록에서 제외") + '">&#10005;</button></div>' +
       (q && q.plain ? '<div class="quote"></div>' : "") +
       '<textarea rows="1"></textarea></div>';
@@ -2487,7 +2488,7 @@ $("#btnRedo").onclick = redo;
    PDF 메모의 「열기」로 열면 늘 최신 판의 도구로 이어서 작업한다.
    예전 판이 저장한 HTML 작업 파일도 「열기」로 계속 열 수 있다.
    ============================================================ */
-const MEMO_FORMAT = "pdf-memo", APP_VER = "1.2.0";
+const MEMO_FORMAT = "pdf-memo", APP_VER = "1.2.1";
 function workData() {
   return JSON.stringify({ format: MEMO_FORMAT, v: 2, app: APP_VER, name: S.name, pdf: bytesToB64(S.pdf), items: S.items });
 }
@@ -2547,11 +2548,13 @@ async function openData(d) {
    형식: 종류 | 문서의 원래 문구 | 바꿀(넣을) 내용 | 이유   (종류: 수정 · 삭제 · 삽입 · 의견)
    ============================================================ */
 const AI_PROMPT = [
-  "첨부한 문서를 검토하여 고칠 부분을 아래 형식으로만 작성해 주세요. 다른 설명이나 머리말 없이, 한 줄에 하나씩 작성합니다.",
+  "첨부한 문서를 처음부터 끝까지 빠짐없이 검토하여, 고칠 부분을 아래 형식으로만 작성해 주세요. 다른 설명이나 머리말 없이 한 줄에 하나씩 작성합니다.",
   "",
   "종류 | 원래 문구 | 바꿀 내용 | 이유",
   "",
   "· 종류는 수정, 삭제, 삽입, 의견 가운데 하나로 씁니다.",
+  "· 오탈자, 띄어쓰기, 맞춤법, 날짜·숫자 오류처럼 확실한 오류는 수정 · 삭제 · 삽입으로 쓰고, 판단이 필요한 내용만 의견으로 씁니다.",
+  "· 문장을 통째로 다시 쓰지 말고, 꼭 고쳐야 하는 부분만 고칩니다.",
   "· 원래 문구는 문서에 있는 글자를 그대로(띄어쓰기 포함) 옮겨 씁니다. 문서 안에서 한 곳만 가리키도록 앞뒤 낱말을 조금 포함하여 5~25자 정도로 씁니다.",
   "· 수정: 원래 문구를 바꿀 내용으로 고칩니다.",
   "· 삭제: 원래 문구를 지웁니다. 바꿀 내용은 비워 둡니다.",
@@ -2621,7 +2624,7 @@ function measureRange(b, range) {
   });
   return lines.sort((a, c) => a[1] - c[1] || a[0] - c[0]).map(l => l.map(v => Math.round(v * 100) / 100));
 }
-async function applyAi(text, listIt) {
+async function applyAi(text, listIt, aiMark) {
   const rows = parseAi(text);
   if (!rows.length) { toast("적용할 검토 의견을 찾지 못하였습니다. 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식인지 확인하기 바랍니다.", "warn", 6000); return; }
   /* 진행 상황을 보여 주며 조금씩 나누어 처리한다 — 한꺼번에 처리하면 그동안 화면이 멈춘 것처럼 보인다 */
@@ -2702,6 +2705,7 @@ async function applyAi(text, listIt) {
       S.items.push(it); made.push(it);
     });
   } finally { busy(false); ab.disabled = false; ab.textContent = "AI 검토 적용"; }
+  if (aiMark) made.forEach(it => { it.ai = true; });
   if (made.length) { pushUndo(before); S.sel = null; if (listIt) document.body.classList.remove("side-off"); render(); }
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let body = "<p class=\"ai-step\"><b>" + rows.length + "건 중 " + made.length + "건</b>을 적용하였습니다." + (made.length ? " 올바르게 적용되었는지, 그 결과를 반드시 검토하기 바랍니다." : "") + "</p>";
@@ -2713,15 +2717,16 @@ function askAi() {
   if (!S.pdf) { toast("먼저 검토할 문서를 열기 바랍니다", "warn"); return; }
   if (editingId) endEdit();
   dialog("AI 검토 적용",
-    '<p class="ai-step"><b>① 요청 문구 복사</b><button class="btn ai-copy" id="aiCopy">요청 문구 복사</button><br>복사한 요청 문구를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</p>' +
-    '<p class="ai-step" style="margin-bottom:0"><b>② AI의 답변 붙여 넣기</b> — 「종류 | 원래 문구 | 바꿀 내용 | 이유」 형식</p>' +
+    '<p class="ai-step"><b>① 프롬프트 복사</b><button class="btn ai-copy" id="aiCopy">프롬프트 복사</button><br>복사한 프롬프트를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</p>' +
+    '<p class="ai-step" style="margin-bottom:0"><b>② AI의 답변 붙여 넣기</b></p>' +
     '<textarea id="aiIn" spellcheck="false" placeholder="수정 | 역랑 강화 연수 | 역량 강화 연수 | 오탈자&#10;의견 | 5. 19.(목) | | 실제로는 수요일입니다"></textarea>' +
     '<label class="ck-line"><input type="checkbox" id="aiList" checked><span><b>적용한 항목을 확인 목록에 추가</b>오른쪽 확인 목록에서 항목마다 확인 여부를 체크하며 검토할 수 있습니다. 의견은 해당 문구 바로 아래에 글상자로 표시합니다.</span></label>' +
+    '<label class="ck-line" style="margin-top:8px"><input type="checkbox" id="aiMark" checked><span><b>AI가 검토한 항목을 구분하여 표시</b>확인 목록과 PDF의 확인 목록 페이지에서 AI가 넣은 항목에 「AI」 표시가 붙어, 사람이 직접 남긴 피드백과 구분됩니다.</span></label>' +
     '<p class="ai-step" style="margin:10px 0 0;font-size:12px">개인정보 등 민감한 내용이 포함된 문서는 생성형 AI에 올리지 않기 바랍니다. PDF 메모는 문서를 외부로 전송하지 않습니다.</p>',
-    [{ label: "취소" }, { label: "적용", primary: true, act: () => { const v = $("#aiIn").value; S.aiList = $("#aiList").checked; savePrefs(); applyAi(v, S.aiList); } }], true);
+    [{ label: "취소" }, { label: "적용", primary: true, act: () => { const v = $("#aiIn").value; applyAi(v, $("#aiList").checked, $("#aiMark").checked); } }], true);
   $("#aiCopy").onclick = async () => {
-    try { await navigator.clipboard.writeText(AI_PROMPT); toast("요청 문구를 복사하였습니다"); }
-    catch (e) { const t = $("#aiIn"); t.value = AI_PROMPT; t.select(); toast("복사하지 못하였습니다. 입력 칸에 표시한 문구를 직접 복사하기 바랍니다", "warn", 5000); }
+    try { await navigator.clipboard.writeText(AI_PROMPT); toast("프롬프트를 복사하였습니다"); }
+    catch (e) { const t = $("#aiIn"); t.value = AI_PROMPT; t.select(); toast("복사하지 못하였습니다. 입력 칸에 표시한 프롬프트를 직접 복사하기 바랍니다", "warn", 5000); }
   };
   setTimeout(() => $("#aiIn").focus(), 30);
 }
@@ -2907,7 +2912,7 @@ async function exportPdf(withList) {
         pg.drawCircle({ x: M + 32, y: top - 9, size: 10, color: col(badgeColor(n)) });
         pg.drawText(no, { x: M + 32 - helv.widthOfTextAtSize(no, ns) / 2, y: top - 9 - ns * 0.36, size: ns, font: helv, color: rgb(1, 1, 1) });
         /* 종류 · 페이지 */
-        const meta = (n.type === "note" ? "" : kindName(n) + " · ") + (n.page + 1) + "페이지";
+        const meta = (n.ai ? "AI · " : "") + (n.type === "note" ? "" : kindName(n) + " · ") + (n.page + 1) + "페이지";
         pg.drawText(meta, { x: X, y: top - 12.5, size: 8.5, font: font, color: rgb(0.5, 0.5, 0.48) });
         let yy = top - 15;
         if (qLines.length) {

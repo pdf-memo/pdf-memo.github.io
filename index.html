@@ -67,7 +67,7 @@
   .btn-ghost:hover { border-color: var(--faint); }
   .btn-sm { padding: 7px 13px; font-size: 13.5px; }
 
-  .hero { padding: 76px 0 56px; text-align: center; position: relative; overflow: hidden; }
+  .hero { padding: 76px 0 64px; text-align: center; position: relative; overflow: hidden; }
   .hero::before {
     content: ""; position: absolute; left: 50%; top: -180px; width: 760px; height: 420px; transform: translateX(-50%);
     background: radial-gradient(closest-side, rgba(99,140,240,.22), rgba(99,140,240,0) 70%); pointer-events: none;
@@ -78,8 +78,6 @@
   .hero p.lead span { display: block; }
   .cta { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .hero .fine { margin: 20px 0 0; font-size: 12.5px; color: var(--faint); }
-  .shot { margin: 44px auto 0; max-width: 900px; }
-  .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 
   section { padding: 56px 0; border-top: 1px solid var(--line-soft); }
   .eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; }
@@ -125,6 +123,10 @@
   .notice { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 20px 22px; font-size: 13px; color: var(--muted); line-height: 1.8; }
   .notice b { color: var(--text); }
   footer { border-top: 1px solid var(--line); padding: 28px 0 44px; font-size: 12.5px; color: var(--faint); }
+  footer .fbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+  footer .sp { margin-left: auto; }
 
   @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 760px) {
@@ -143,9 +145,6 @@
     <nav>
       <a class="nav-link" href="#how">이용 방법</a>
       <a class="nav-link" href="#what">주요 기능</a>
-      <a class="nav-link" href="#save">저장 방식</a>
-      <a class="nav-link" href="#privacy">자료 처리</a>
-      <a class="nav-link" href="#license">저작권 및 이용 조건</a>
       <a class="btn btn-primary btn-sm" href="app.html">사용해보기</a>
     </nav>
   </div>
@@ -162,15 +161,39 @@
     </p>
     <div class="cta">
       <a class="btn btn-primary" href="app.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         사용해보기
       </a>
       <a class="btn btn-ghost" href="#how">이용 방법 보기</a>
     </div>
-    <p class="fine">설치와 회원 가입이 필요하지 않습니다 · 문서는 외부로 전송되지 않습니다</p>
-    <div class="shot"><img src="shot.png" alt="PDF 메모로 연수 운영 계획(안) 문서에 교정 표시, 도형, 글상자, 번호 의견을 남기고 확인 목록으로 정리한 화면" width="2880" height="1800"></div>
+    <p class="fine">별도의 설치가 필요하지 않으며, 웹 브라우저만으로 이용합니다.</p>
   </div>
 </div>
+
+<section id="install">
+  <div class="wrap">
+    <p class="eyebrow">설치</p>
+    <h2>앱으로 설치하여 사용할 수 있습니다</h2>
+    <p class="sub">설치하지 않아도 브라우저에서 그대로 사용할 수 있습니다. 설치하면 다음과 같은 점이 편리합니다.</p>
+    <div class="two">
+      <div class="card">
+        <h3>설치 방법</h3>
+        <ul>
+          <li><b>Chrome · Edge</b>: 「사용해보기」로 이동한 뒤 주소 표시줄 오른쪽의 설치 아이콘을 누릅니다.</li>
+          <li>아이콘이 보이지 않으면 브라우저 메뉴의 「앱으로 설치」 또는 「저장 및 공유」 항목을 이용합니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>설치 시 달라지는 점</h3>
+        <ul>
+          <li>시작 메뉴와 작업 표시줄에서 <b>독립된 창</b>으로 실행됩니다.</li>
+          <li>한 번 실행한 뒤에는 <b>인터넷 연결 없이</b>도 실행됩니다.</li>
+          <li>PDF 파일의 「연결 프로그램」에서 PDF 메모를 선택하여 바로 열 수 있습니다.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="how">
   <div class="wrap">
@@ -235,10 +258,10 @@
       <div class="card">
         <h3>사용 순서</h3>
         <ul>
-          <li>PDF 메모에서 문서를 연 뒤 상단의 <b>「AI 검토 적용」</b>을 누르고 「요청 문구 복사」를 누릅니다.</li>
-          <li>복사한 요청 문구를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</li>
+          <li>PDF 메모에서 문서를 연 뒤 상단의 <b>「AI 검토 적용」</b>을 누르고 「프롬프트 복사」를 누릅니다.</li>
+          <li>복사한 프롬프트를 검토할 문서(PDF)와 함께 생성형 AI에 붙여 넣습니다.</li>
           <li>AI의 답변을 복사하여 「AI 검토 적용」 창에 붙여 넣고 「적용」을 누릅니다.</li>
-          <li>적용한 항목은 기본으로 확인 목록에 추가되며(선택 해제 가능), 항목마다 확인 여부를 체크하며 <b>사람이 최종 검토</b>합니다. AI의 의견은 해당 문구 바로 아래에 배경이 있는 글상자로 표시되어, 문서에서 바로 확인할 수 있습니다.</li>
+          <li>적용한 항목은 기본으로 확인 목록에 추가되며(선택 해제 가능), 「AI가 검토한 항목을 구분하여 표시」를 선택하면 확인 목록과 PDF의 확인 목록 페이지에 「AI」 표시가 붙어 사람이 남긴 피드백과 구분됩니다. 항목마다 확인 여부를 체크하며 <b>사람이 최종 검토</b>합니다. AI의 의견은 해당 문구 바로 아래에 배경이 있는 글상자로 표시되어, 문서에서 바로 확인할 수 있습니다.</li>
           <li>문서에서 찾지 못한 문구와 여러 곳에서 찾은 문구는 적용 후 따로 안내됩니다.</li>
         </ul>
       </div>
@@ -249,7 +272,7 @@
 삭제 | 매우 많은 | | 불필요한 수식어
 삽입 | 신청서를 제출 | 소속 학교장의 승인을 받은 뒤 | 절차 누락
 의견 | 5. 19.(목) | | 실제로는 수요일입니다</pre>
-        <button class="btn copy-btn" id="copyPrompt" type="button">요청 문구 복사</button>
+        <button class="btn copy-btn" id="copyPrompt" type="button">프롬프트 복사</button>
       </div>
     </div>
     <div class="notice" style="margin-top:16px">
@@ -315,35 +338,8 @@
   </div>
 </section>
 
-<section id="install">
+<section id="notice">
   <div class="wrap">
-    <p class="eyebrow">설치</p>
-    <h2>앱으로 설치하여 사용할 수 있습니다</h2>
-    <p class="sub">설치하지 않아도 브라우저에서 그대로 사용할 수 있습니다. 설치하면 다음과 같은 점이 편리합니다.</p>
-    <div class="two">
-      <div class="card">
-        <h3>설치 방법</h3>
-        <ul>
-          <li><b>Chrome · Edge</b>: 「사용해보기」로 이동한 뒤 주소 표시줄 오른쪽의 설치 아이콘을 누릅니다.</li>
-          <li>아이콘이 보이지 않으면 브라우저 메뉴의 「앱으로 설치」 또는 「저장 및 공유」 항목을 이용합니다.</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>설치 시 달라지는 점</h3>
-        <ul>
-          <li>시작 메뉴와 작업 표시줄에서 <b>독립된 창</b>으로 실행됩니다.</li>
-          <li>한 번 실행한 뒤에는 <b>인터넷 연결 없이</b>도 실행됩니다.</li>
-          <li>PDF 파일의 「연결 프로그램」에서 PDF 메모를 선택하여 바로 열 수 있습니다.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="privacy">
-  <div class="wrap">
-    <p class="eyebrow">자료 처리</p>
-    <h2>문서는 사용자의 기기를 벗어나지 않습니다</h2>
     <div class="notice">
       <b>외부 전송 없음</b> — 문서를 여는 과정부터 PDF로 내보내는 과정까지 모두 사용자의 브라우저 안에서 처리되며, 문서와 피드백은 어떤 서버로도 전송되지 않습니다.<br>
       <b>브라우저 보관 없음</b> — 문서와 피드백 등 작업 내용은 브라우저에 보관되지 않습니다. 색·선 굵기·글자 크기 같은 도구 설정만 다음 사용을 위해 이 브라우저에 기억합니다. 창을 닫기 전에 작업 파일 또는 PDF로 저장하기 바랍니다. 저장하지 않은 내용이 있으면 이동하기 전에 확인 창이 표시됩니다.<br>
@@ -352,54 +348,26 @@
   </div>
 </section>
 
-<section id="license">
-  <div class="wrap">
-    <p class="eyebrow">저작권 및 이용 조건</p>
-    <h2>자유롭게 사용하되, 수정본은 배포하지 않습니다</h2>
-    <p class="sub">PDF 메모의 저작권은 저작자(Sani)에게 있습니다. 아래 범위 안에서 누구나 무료로 사용할 수 있습니다.</p>
-    <div class="two">
-      <div class="card">
-        <h3>허용되는 것</h3>
-        <ul>
-          <li>개인 · 업무 · 교육 목적으로 <b>무료로 사용</b>하는 것</li>
-          <li>GitHub에 공개된 <b>소스 코드를 열람</b>하는 것</li>
-          <li>본인의 사용을 위하여 <b>소스 코드를 수정</b>하는 것</li>
-          <li>PDF 메모로 만든 작업 파일과 PDF를 자유롭게 사용 · 전달하는 것 (결과물의 권리는 이용자에게 있습니다)</li>
-          <li>다른 사람에게 PDF 메모를 소개할 때 이 페이지의 주소를 안내하는 것</li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>허용되지 않는 것</h3>
-        <ul>
-          <li>수정한 소스 코드나 이를 바탕으로 만든 프로그램을 <b>다른 사람에게 배포 · 게시 · 공유</b>하는 것</li>
-          <li>PDF 메모 또는 수정본을 <b>판매</b>하거나, 다른 서비스에 포함하여 제공하는 것</li>
-          <li>저작권 표시와 이 이용 조건을 <b>삭제하거나 변경</b>하는 것</li>
-          <li>PDF 메모를 자신이 만든 것처럼 표시하는 것</li>
-        </ul>
-      </div>
-    </div>
-    <div class="notice" style="margin-top:16px">
-      <b>함께 사용하는 공개 구성 요소</b> — pdf.js(Apache License 2.0), pdf-lib(MIT License), @pdf-lib/fontkit(MIT License), 나눔고딕(SIL Open Font License 1.1)은 각 구성 요소의 라이선스를 따릅니다.<br>
-      <b>보증의 부인</b> — PDF 메모는 있는 그대로 제공되며, 저작자는 명시적이든 묵시적이든 어떠한 보증도 하지 않습니다. 저작자는 PDF 메모의 사용 또는 사용할 수 없음으로 인하여 발생한 문서 손실 등 일체의 손해에 대하여 책임을 지지 않으며, 사용 여부와 그 결과에 대한 판단 및 책임은 전적으로 이용자에게 있습니다. 중요한 문서는 원본을 따로 보관하기 바랍니다.
-      PDF 메모는 문서와 입력 내용을 저작자나 제3자에게 전송하지 않습니다.<br>
-      <b>신뢰할 수 있는 파일에만 사용</b> — 타인이 변조하였거나 출처를 확인할 수 없는 작업 파일 · PDF 파일은 안전성을 보장할 수 없으므로, <b>출처가 확인된 신뢰할 수 있는 파일에만 사용하기 바랍니다.</b> 특히 예전 판의 작업 파일(HTML)은 두 번 클릭하면 그 안에 담긴 내용이 브라우저에서 그대로 실행되므로, 반드시 PDF 메모의 「열기」로 열기 바랍니다.<br>
-      <b>문의</b> — 이용 범위에 대한 문의나 위 범위를 벗어난 사용 허락은 GitHub 저장소의 Issues로 요청하기 바랍니다.
-    </div>
-  </div>
-</section>
-
 <footer>
-  <div class="wrap" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><span>© 2026 Sani. All rights reserved.</span><a href="#license" style="color:inherit">저작권 및 이용 조건</a></div>
+  <div class="wrap fbar">
+    <span>© 2026 Sani. All rights reserved.</span>
+    <a href="CopyrightTerms.html">저작권 및 이용 조건</a>
+    <span class="sp"><a href="app.html">사용해보기 →</a></span>
+  </div>
 </footer>
 
 <script>
-/* AI 검토 적용의 요청 문구 — 앱(app.html)의 문구와 같게 유지한다 */
+/* 예전 주소(#license)로 들어오면 저작권 및 이용 조건 페이지로 옮긴다 */
+if (location.hash === "#license") location.replace("CopyrightTerms.html");
+/* AI 검토 적용의 프롬프트 — 앱(app.html)의 문구와 같게 유지한다 */
 const AI_PROMPT = [
-  "첨부한 문서를 검토하여 고칠 부분을 아래 형식으로만 작성해 주세요. 다른 설명이나 머리말 없이, 한 줄에 하나씩 작성합니다.",
+  "첨부한 문서를 처음부터 끝까지 빠짐없이 검토하여, 고칠 부분을 아래 형식으로만 작성해 주세요. 다른 설명이나 머리말 없이 한 줄에 하나씩 작성합니다.",
   "",
   "종류 | 원래 문구 | 바꿀 내용 | 이유",
   "",
   "· 종류는 수정, 삭제, 삽입, 의견 가운데 하나로 씁니다.",
+  "· 오탈자, 띄어쓰기, 맞춤법, 날짜·숫자 오류처럼 확실한 오류는 수정 · 삭제 · 삽입으로 쓰고, 판단이 필요한 내용만 의견으로 씁니다.",
+  "· 문장을 통째로 다시 쓰지 말고, 꼭 고쳐야 하는 부분만 고칩니다.",
   "· 원래 문구는 문서에 있는 글자를 그대로(띄어쓰기 포함) 옮겨 씁니다. 문서 안에서 한 곳만 가리키도록 앞뒤 낱말을 조금 포함하여 5~25자 정도로 씁니다.",
   "· 수정: 원래 문구를 바꿀 내용으로 고칩니다.",
   "· 삭제: 원래 문구를 지웁니다. 바꿀 내용은 비워 둡니다.",
@@ -416,7 +384,7 @@ const AI_PROMPT = [
 document.getElementById("copyPrompt").onclick = async e => {
   try { await navigator.clipboard.writeText(AI_PROMPT); e.target.textContent = "복사하였습니다"; }
   catch (err) { e.target.textContent = "복사하지 못하였습니다"; }
-  setTimeout(() => { e.target.textContent = "요청 문구 복사"; }, 1800);
+  setTimeout(() => { e.target.textContent = "프롬프트 복사"; }, 1800);
 };
 /* 한 번 방문하면 인터넷이 끊겨도 열리도록 받아 둔다 */
 if (/^https?:$/.test(location.protocol) && "serviceWorker" in navigator) {
